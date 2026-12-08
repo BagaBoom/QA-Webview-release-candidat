@@ -1,0 +1,3878 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>WebView QA Release Candidate</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080812;
+      --panel: #17172a;
+      --panel2: #20203a;
+      --line: #45416d;
+      --text: #f8f6ff;
+      --muted: #b8b2d6;
+      --accent: #22e0a8;
+      --warn: #ffd166;
+      --bad: #ff6174;
+      --blue: #70a7ff;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e1644 0, var(--bg) 34rem);
+      color: var(--text);
+      line-height: 1.38;
+    }
+    header {
+      margin: 0 -14px 14px;
+      padding: 14px;
+      background: #080812f0;
+      border-bottom: 1px solid var(--line);
+    }
+    body.toc-hidden nav { display: none; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    h2 { margin: 0 0 8px; font-size: 18px; }
+    h3 { margin: 14px 0 8px; font-size: 15px; color: var(--accent); }
+    p { margin: 7px 0; color: var(--muted); }
+    code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #0d0d18;
+      color: #d8d3ff;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    nav a {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #19182c;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .header-tools, .mark-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .header-tools { margin-top: 10px; }
+    .header-tools button, .mark-tools button {
+      width: auto;
+      min-width: 34px;
+      margin: 0;
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1;
+      text-align: center;
+    }
+    .filter-tools {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .filter-tools button {
+      width: 100%;
+      margin: 0;
+      padding: 8px 6px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .filter-tools button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .platform-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .platform-tabs button {
+      width: 100%;
+      margin: 0;
+      padding: 9px 6px;
+      font-size: 13px;
+      text-align: center;
+    }
+    .platform-tabs button.active {
+      border-color: var(--accent);
+      background: #12342d;
+      color: var(--accent);
+    }
+    .platform-hidden { display: none !important; }
+    .advanced-filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .advanced-filters input, .advanced-filters select, .advanced-filters button {
+      margin: 0;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .advanced-filters input, .advanced-filters button {
+      grid-column: 1 / -1;
+    }
+    .filtered-out { display: none !important; }
+    .title-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      justify-content: space-between;
+      scroll-margin-top: 96px;
+    }
+    .title-row h2, .title-row h3 {
+      min-width: 0;
+      margin-top: 0;
+    }
+    .title-row h3 { color: var(--accent); }
+    .case-code {
+      display: inline-block;
+      margin-right: 7px;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #23213b;
+      color: #d8d3ff;
+      font-size: 12px;
+      font-weight: 900;
+      vertical-align: 2px;
+    }
+    .auto-badge {
+      display: inline-block;
+      margin-left: 7px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #23213b;
+      color: #d8d3ff;
+      font-size: 11px;
+      font-weight: 900;
+      vertical-align: 2px;
+    }
+    .auto-badge.auto-ok { background: #142948; color: #9fc0ff; }
+    .auto-badge.auto-risk { background: #352b13; color: var(--warn); }
+    .auto-badge.auto-manual { background: #352b13; color: var(--warn); }
+    .mark-pass { border-color: var(--accent) !important; }
+    .mark-fail { border-color: var(--bad) !important; }
+    .mark-clear { color: var(--muted); }
+    .mark-info { border-color: var(--blue) !important; color: var(--blue); }
+    .mark-bug { border-color: var(--warn) !important; color: var(--warn); }
+    .mark-link { border-color: var(--line) !important; color: var(--muted); }
+    .mark-toggle { color: var(--muted); }
+    [data-run-status="pass"] {
+      border-color: color-mix(in srgb, var(--accent) 72%, var(--line));
+      box-shadow: inset 4px 0 0 var(--accent);
+    }
+    [data-run-status="fail"] {
+      border-color: color-mix(in srgb, var(--bad) 72%, var(--line));
+      box-shadow: inset 4px 0 0 var(--bad);
+    }
+    .run-chip {
+      position: fixed;
+      right: 10px;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      z-index: 45;
+      max-width: calc(100vw - 20px);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #080812ee;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+    }
+    section {
+      margin: 14px 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--panel) 94%, black);
+    }
+    .case {
+      margin: 10px 0;
+      padding: 12px;
+      border: 1px solid #353154;
+      border-radius: 10px;
+      background: #111121;
+    }
+    .case.hidden-by-filter { display: none; }
+    .case-body {
+      margin-top: 8px;
+    }
+    .case.collapsed {
+      padding-bottom: 8px;
+    }
+    .case.collapsed .case-body { display: none; }
+    .case.collapsed .mark-toggle { border-color: var(--accent); color: var(--accent); }
+    .quick-help {
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    button, a.test-link, label.file-label, input[type="submit"] {
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 750;
+      text-align: left;
+      text-decoration: none;
+    }
+    button.primary, a.primary { border-color: var(--accent); }
+    button.warn, a.warn { border-color: var(--warn); }
+    button.bad, a.bad { border-color: var(--bad); }
+    button.was-clicked, a.test-link.was-clicked, label.file-label.was-clicked, input[type="submit"].was-clicked {
+      border-color: #6f63aa;
+      background: #18172a;
+      color: #d8d3ff;
+      box-shadow: inset 4px 0 0 #6f63aa;
+    }
+    .click-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #25223f;
+      color: #cfc7ff;
+      font-size: 11px;
+      font-weight: 900;
+      vertical-align: middle;
+    }
+    .probe-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #1c2542;
+      color: #9fc0ff;
+      font-size: 11px;
+      font-weight: 900;
+      vertical-align: middle;
+    }
+    .probe-badge.checking { background: #2a2742; color: #d8d3ff; }
+    .probe-badge.likely-opened { background: #142948; color: #9fc0ff; }
+    .probe-badge.no-signal { background: #352b13; color: #ffd166; }
+    .probe-badge.returned { background: #25223f; color: #cfc7ff; }
+    .explain {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #0c0c19;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .ok { color: var(--accent); font-weight: 800; }
+    .risk { color: var(--warn); font-weight: 800; }
+    .bug { color: var(--bad); font-weight: 800; }
+    .status {
+      min-height: 42px;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #0b0b16;
+      color: var(--muted);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .crypto-qr-card {
+      display: grid;
+      grid-template-columns: 104px 1fr;
+      gap: 12px;
+      align-items: center;
+      margin: 10px 0;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0b0b16;
+    }
+    .crypto-qr {
+      width: 104px;
+      aspect-ratio: 1;
+      border: 8px solid #f8f6ff;
+      border-radius: 6px;
+      background:
+        linear-gradient(90deg, #111 10px, transparent 10px 18px, #111 18px 28px, transparent 28px 36px, #111 36px 48px, transparent 48px 58px, #111 58px 68px, transparent 68px 78px, #111 78px),
+        linear-gradient(#111 10px, transparent 10px 18px, #111 18px 28px, transparent 28px 36px, #111 36px 48px, transparent 48px 58px, #111 58px 68px, transparent 68px 78px, #111 78px),
+        #fff;
+      background-blend-mode: multiply;
+      cursor: pointer;
+    }
+    .crypto-address {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #d8d3ff;
+      overflow-wrap: anywhere;
+    }
+    input, textarea, select {
+      width: 100%;
+      margin: 7px 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0b0b16;
+      color: var(--text);
+      font: inherit;
+    }
+    textarea { min-height: 86px; resize: vertical; }
+    iframe {
+      display: block;
+      width: 100%;
+      min-height: 190px;
+      margin: 8px 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+    }
+    video, canvas {
+      display: block;
+      width: 100%;
+      max-height: 280px;
+      margin-top: 8px;
+      border-radius: 8px;
+      background: black;
+    }
+    .test-canvas {
+      height: 190px;
+      border: 1px solid var(--line);
+    }
+    .payment-stage, .game-stage {
+      min-height: 130px;
+      padding: 12px;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      background: #090916;
+    }
+    .slot-memory-stage {
+      display: grid;
+      gap: 8px;
+      max-height: 460px;
+      overflow: auto;
+      margin-top: 8px;
+      padding: 8px;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      background: #090916;
+    }
+    .slot-memory-card {
+      min-height: 92px;
+      border: 1px solid #353154;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #111121;
+    }
+    .slot-memory-card.minimized {
+      max-height: 42px;
+      opacity: 0.72;
+    }
+    .slot-memory-card iframe {
+      min-height: 110px;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+    .viewport-scale-stage {
+      position: relative;
+      overflow: hidden;
+      min-height: 520px;
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #090916;
+    }
+    .viewport-casino-mock {
+      width: 100%;
+      min-width: 0;
+      padding: 12px;
+      background: linear-gradient(180deg, #25184a 0, #0b0b16 26%, #080812 100%);
+    }
+    .viewport-casino-header,
+    .viewport-casino-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 58px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #241b42;
+      font-weight: 900;
+    }
+    .viewport-casino-logo {
+      flex: 0 0 auto;
+      width: 54px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ff4bd8, #22e0a8);
+      box-shadow: 0 0 18px #ff4bd855;
+    }
+    .viewport-casino-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 10px;
+      min-height: 150px;
+      margin: 12px 0;
+      padding: 16px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4b0ca8, #17172a 55%, #22e0a8);
+    }
+    .viewport-casino-hero strong {
+      display: block;
+      max-width: 12ch;
+      font-size: 27px;
+      line-height: 1.05;
+    }
+    .viewport-casino-gift {
+      align-self: center;
+      justify-self: end;
+      width: min(120px, 34vw);
+      aspect-ratio: 1;
+      border-radius: 18px;
+      background:
+        linear-gradient(90deg, transparent 42%, #ffd166 42% 58%, transparent 58%),
+        linear-gradient(transparent 42%, #ffd166 42% 58%, transparent 58%),
+        linear-gradient(135deg, #70a7ff, #ff4bd8);
+      transform: rotate(-8deg);
+    }
+    .viewport-casino-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .viewport-casino-card {
+      min-height: 70px;
+      padding: 10px;
+      border: 1px solid #6f33a8;
+      border-radius: 10px;
+      background: #111121;
+      font-weight: 800;
+    }
+    .viewport-casino-title {
+      margin: 16px 0 12px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 950;
+    }
+    .viewport-casino-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .viewport-slot-tile {
+      aspect-ratio: 0.74;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 36% 26%, #ffd166 0 18%, transparent 19%),
+        linear-gradient(145deg, #ff6174, #22113d 72%);
+    }
+    .viewport-casino-bottom {
+      position: sticky;
+      bottom: 0;
+      margin-top: 12px;
+      background: #2b2348ee;
+      backdrop-filter: blur(8px);
+    }
+    .viewport-casino-bottom span {
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: #22e0a8;
+      color: #03130d;
+      text-align: center;
+      flex: 1;
+    }
+    .viewport-ruler {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border: 3px solid #ffd166;
+    }
+    .viewport-ruler::before,
+    .viewport-ruler::after {
+      content: "";
+      position: absolute;
+      background: #ffd166;
+    }
+    .viewport-ruler::before {
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+    }
+    .viewport-ruler::after {
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1px;
+    }
+    .scale-warning {
+      border-color: var(--bad);
+      box-shadow: inset 4px 0 0 var(--bad);
+    }
+    .safe-marker {
+      margin: 8px -14px;
+      padding: 10px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .safe-panel {
+      min-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #090916;
+    }
+    .safe-debug {
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .top-marker { background: #b026ff; }
+    .bottom-marker { background: #22e0a8; color: #03130d; }
+    .sticky-cta {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      margin: 16px -14px -14px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: #090912e8;
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+    .deposit-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      gap: 8px;
+      align-items: center;
+    }
+    .deposit-row button { text-align: center; margin: 0; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #0009;
+    }
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      max-height: calc(100dvh - 48px);
+      overflow: auto;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #161626;
+    }
+    dialog {
+      width: min(380px, calc(100vw - 32px));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #161626;
+      color: var(--text);
+    }
+    dialog::backdrop { background: #0009; }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .scheme-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .scheme-grid button {
+      min-height: 46px;
+      overflow-wrap: anywhere;
+    }
+    @media (min-width: 640px) {
+      nav { grid-template-columns: repeat(3, 1fr); }
+      .grid2 { grid-template-columns: 1fr 1fr; }
+      .scheme-grid { grid-template-columns: 1fr 1fr; }
+    }
+    footer {
+      margin: 28px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .run-summary {
+      border-color: var(--accent);
+    }
+    .attempt-log {
+      max-height: 180px;
+      overflow: auto;
+      font-size: 12px;
+    }
+    .info-text {
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .modal .close-button {
+      text-align: center;
+    }
+    .bug-report-textarea {
+      min-height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .bottom-actions {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: #080812ee;
+      backdrop-filter: blur(8px);
+    }
+    .bottom-actions button {
+      width: 100%;
+      margin: 0;
+      padding: 9px 6px;
+      font-size: 12px;
+      text-align: center;
+    }
+    body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .scroll-top {
+      position: fixed;
+      right: 10px;
+      bottom: calc(132px + env(safe-area-inset-bottom));
+      z-index: 46;
+      width: 44px;
+      height: 44px;
+      margin: 0;
+      padding: 0;
+      border-radius: 50%;
+      border-color: var(--accent);
+      background: #12342dee;
+      color: var(--accent);
+      font-size: 22px;
+      text-align: center;
+      line-height: 1;
+      backdrop-filter: blur(8px);
+    }
+    .qa-keyboard-overlay { position: fixed; inset: 0; z-index: 20000; background: #101019; color: #fff; display: flex; flex-direction: column; }
+    .qa-keyboard-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px; flex-shrink: 0; }
+    .qa-keyboard-toolbar button { margin: 0; }
+    .qa-keyboard-host { flex: 1; min-height: 0; overflow: hidden; }
+    .qa-keyboard-host iframe { width: 100%; height: 100%; border: 0; margin: 0; }
+    .qa-payment-shell { height: 100%; min-height: 0; display: flex; flex-direction: column; background: #181825; color: #fff; }
+    .qa-payment-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+    .qa-payment-shell label { display: block; margin: 12px 0; font: 15px sans-serif; }
+    .qa-payment-shell input { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 12px; font-size: 16px; border: 1px solid #9898ac; border-radius: 4px; background: #303044; color: #fff; }
+    .qa-payment-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .qa-payment-footer { padding: 10px 16px; flex-shrink: 0; background: #252536; border-top: 1px solid #777; }
+    .qa-payment-footer button { width: 100%; font-size: 16px; padding: 12px; }
+    .qa-payment-meter { margin: 0; font: 12px monospace; overflow-wrap: anywhere; min-height: 30px; }
+    .qa-payment-shell [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>WebView QA Release Candidate</h1>
+    <p>Release-ready runner для WebView платежів, слотів, банків і системних інтеграцій.</p>
+    <div class="header-tools">
+      <button onclick="window.scrollTo({top:0,behavior:'smooth'})">Вгору ↑</button>
+      <button onclick="toggleTocVisibility()">Сховати/показати</button>
+      <button onclick="toggleCompactMode()">Компакт</button>
+      <button onclick="resetRun()">Скинути run</button>
+      <button onclick="location.href='#run-summary'">Стата</button>
+    </div>
+    <div class="platform-tabs">
+      <button data-platform-tab="common" class="active" onclick="setPlatform('common')">Common</button>
+      <button data-platform-tab="android" onclick="setPlatform('android')">Android</button>
+      <button data-platform-tab="ios" onclick="setPlatform('ios')">iOS</button>
+    </div>
+    <div class="advanced-filters">
+      <select id="geoFilter" onchange="setGeoFilter(this.value)">
+        <option value="all">Geo: All</option>
+        <option value="ca">CA</option>
+        <option value="au">AU</option>
+        <option value="uk">UK</option>
+        <option value="eu">EU</option>
+      </select>
+      <select id="categoryFilter" onchange="setCategoryFilter(this.value)">
+        <option value="all">Category: All</option>
+        <option value="payments">Payments</option>
+        <option value="slots">Slots</option>
+        <option value="banks">Banks/apps</option>
+        <option value="core">WebView core</option>
+        <option value="media">Media</option>
+        <option value="security">Security/HTTP</option>
+      </select>
+      <input id="caseSearch" type="search" placeholder="Search code/case/bank/scheme/provider, e.g. 2.a..." oninput="setSearchFilter(this.value)">
+      <button type="button" onclick="jumpToSearchMatch()">Go to match</button>
+    </div>
+    <div class="filter-tools">
+      <button data-filter="all" class="active" onclick="setCaseFilter('all')">All</button>
+      <button data-filter="open" onclick="setCaseFilter('open')">Open</button>
+      <button data-filter="fail" onclick="setCaseFilter('fail')">Failed</button>
+      <button data-filter="pass" onclick="setCaseFilter('pass')">Passed</button>
+    </div>
+    <nav>
+      <a href="#safe">Safe</a>
+      <a href="#apps">Apps</a>
+      <a href="#ios-apps">iOS Apps</a>
+      <a href="#redirects">Redirects</a>
+      <a href="#windows">Windows</a>
+      <a href="#payments">Payments</a>
+      <a href="#slots">Slots</a>
+      <a href="#http-cleartext">HTTP</a>
+      <a href="#security">Security</a>
+      <a href="#forms">Inputs</a>
+      <a href="#casino">Casino</a>
+      <a href="#media">Camera/Upload</a>
+      <a href="#iframes">Iframes</a>
+      <a href="#deposit">Deposit UI</a>
+      <a href="#extras">Extra</a>
+      <a href="#popup-contracts">Popup / internal URLs</a>
+      <a href="#payment-keyboard">Payment keyboard</a>
+    </nav>
+  </header>
+
+  <div id="android-init-request" data-platform-item="android" class="platform-hidden" style="margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:8px">
+    <h2>Android: POST /init</h2>
+    <form onsubmit="sendAndroidInitRequest(event)">
+      <label for="androidInitUrl">Домен або URL запиту</label>
+      <input id="androidInitUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" required value="https://true-web-space.top/init" style="width:100%;box-sizing:border-box">
+      <label for="androidInitGaid">GAID</label>
+      <input id="androidInitGaid" type="text" autocomplete="off" spellcheck="false" required value="7a20d022-a30a-4100-8cd6-d41f201b89c1" style="width:100%;box-sizing:border-box">
+      <button id="androidInitSend" type="submit">Відправити запит</button>
+    </form>
+    <pre id="androidInitResult" class="status" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto">Запит ще не надсилався.</pre>
+  </div>
+
+  <section id="safe" data-platform="common">
+    <h2>0. Safe Area / системні панелі</h2>
+    <div class="safe-panel">
+      <div>
+        <div id="safeTopMarker" class="safe-marker top-marker">TOP MARKER: має бути повністю нижче status bar</div>
+        <div class="explain">
+          <span class="ok">ОК:</span> фіолетовий маркер повністю видно, не під годинником/status bar.<br>
+          <span class="bug">Баг:</span> маркер або заголовок заходить під годинник, notch, статусбар.
+        </div>
+      </div>
+      <div>
+        <div id="safeBottomMarker" class="safe-marker bottom-marker">BOTTOM MARKER: має бути повністю вище navigation bar</div>
+        <div class="explain">
+          <span class="ok">ОК:</span> зелений маркер і sticky CTA не перекриті Android navigation bar.<br>
+          <span class="bug">Баг:</span> кнопка/маркер перекривається системною навігацією або не клікається.
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <button onclick="document.getElementById('safeTopMarker').scrollIntoView({block:'start'})">Прокрутити до TOP marker</button>
+      <button onclick="document.getElementById('safeBottomMarker').scrollIntoView({block:'end'})">Прокрутити до BOTTOM marker</button>
+    </div>
+    <div id="safeViewportStatus" class="status safe-debug">Viewport diagnostics will appear here.</div>
+    <div class="explain">
+      Якщо зелений маркер стоїть одразу після тексту “Баг”, але не перекритий navigation bar, це проблема старого HTML-тесту/viewport height, а не доказ багу в додатку. Реальний баг: контент фізично залазить під системні панелі або tap area перекривається.
+    </div>
+  </section>
+
+  <section id="apps" data-platform="android">
+    <h2>1. Відкриття додатків із WebView</h2>
+    <p>Ці кейси перевіряють deeplink-и, app visibility, fallback та обробку “app not installed”.</p>
+
+    <div class="case">
+      <h3>Spotify test scheme</h3>
+      <button onclick="openExternalUrl('spotify://')">spotify://</button>
+      <div class="explain">
+        <span class="ok">ОК:</span> якщо Spotify встановлений, Android відкриває застосунок через system intent resolver.<br>
+        <span class="bug">Баг:</span> WebView пробує завантажити `spotify://` як сторінку, нічого не відбувається або немає зрозумілого fallback/alert.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Custom app URL opener</h3>
+      <input
+        id="customAppUrlInput"
+        type="text"
+        value="intent://#Intent;package=com.rbs.mobile.android.natwest;scheme=natwest;end"
+        placeholder="Встав схему або intent:// URL"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+      >
+      <div class="grid2">
+        <button onclick="openCustomAppUrl()">Відкрити</button>
+        <button onclick="setCustomAppUrl('')">Очистити</button>
+      </div>
+      <div class="grid2">
+        <button onclick="setCustomAppUrl('intent://#Intent;package=com.rbs.mobile.android.natwest;scheme=natwest;end')">NatWest intent</button>
+        <button onclick="setCustomAppUrl('natwest://')">natwest://</button>
+      </div>
+      <div id="customAppUrlStatus" class="status">Встав будь-який `scheme://`, `intent://...#Intent;...;end`, `market://` або HTTPS universal link і натисни “Відкрити”.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> WebView передає не-web URL у Android system resolver або відкриває HTTPS universal link назовні, якщо так задано логікою app.<br>
+        <span class="bug">Баг:</span> URL лишається у WebView, отримує `ERR_UNKNOWN_URL_SCHEME`, no-op, або немає зрозумілого fallback.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Play Market gate / install fallback</h3>
+      <button onclick="openAppWithFallback('Google Play search', 'market://search?q=Skrill&c=apps', 'https://play.google.com/store/search?q=Skrill&c=apps')">market:// search Skrill</button>
+      <button onclick="openAppWithFallback('Google Pay Play Market', 'market://details?id=com.google.android.apps.nbu.paisa.user', 'https://play.google.com/store/apps/details?id=com.google.android.apps.nbu.paisa.user')">market:// Google Pay package</button>
+      <button onclick="openAppWithFallback('Google Wallet Play Market', 'market://details?id=com.google.android.apps.walletnfcrel', 'https://play.google.com/store/apps/details?id=com.google.android.apps.walletnfcrel')">market:// Google Wallet package</button>
+      <a class="test-link" href="https://play.google.com/store/search?q=Skrill&c=apps">HTTPS Play Store search</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> відкривається Play Market або хоча б HTTPS сторінка Play Store.<br>
+        <span class="bug">Баг:</span> `market://` нічого не робить і немає fallback. Тоді далі банки/платіжки тестити майже безсенсово: якщо app не встановлений, користувач не зможе його скачати з WebView.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Android bank/payment apps: single scheme list</h3>
+      <div id="androidBankGrid" class="scheme-grid"></div>
+      <div id="appFallback" class="status">Fallback text will appear here.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> встановлений банк/платіжка відкривається, якщо не встановлений - є зрозумілий fallback на Play Market.<br>
+        <span class="bug">Баг:</span> scheme/real payment flow дає silent no-op, blank, crash, або немає `market://`/HTTPS fallback.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Android intent:// payment URLs</h3>
+      <button onclick="openExternalUrl('intent://pay/#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.google.android.apps.nbu.paisa.user;end')">intent:// UPI Google Pay</button>
+      <button onclick="openExternalUrl('intent://scan/#Intent;scheme=phonepe;package=com.phonepe.app;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fsearch%3Fq%3DPhonePe%26c%3Dapps;end')">intent:// PhonePe fallback</button>
+      <button onclick="openExternalUrl('https://www.skrill.com/')">Skrill website</button>
+      <div class="explain">
+        <span class="ok">ОК:</span> Android WebView обробляє `intent://`, відкриває app або fallback URL.<br>
+        <span class="bug">Баг:</span> `ERR_UNKNOWN_URL_SCHEME`, blank/no-op, crash, або fallback не відкривається.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Play Store from payment iframe / popup</h3>
+      <iframe srcdoc="<body style='font-family:sans-serif;background:#111;color:white;padding:14px'><h2>Payment iframe</h2><p>Install fallback inside nested PSP/payment context.</p><button style='font-size:18px;padding:12px;margin:8px 0' onclick='window.open(&quot;https://play.google.com/store/apps/details?id=com.mirlimited.muchbetter&amp;hl=en&quot;,&quot;_blank&quot;); parent.postMessage(&quot;play_store_iframe_popup_clicked&quot;,&quot;*&quot;)'>Open Google Play details in popup</button><br><a href=&quot;https://play.google.com/store/apps/details?id=com.mirlimited.muchbetter&amp;hl=en&quot; target=&quot;_blank&quot; style=&quot;color:white;font-size:18px&quot;>target=_blank Google Play details</a><br><br><button style='font-size:18px;padding:12px;margin:8px 0' onclick='location.href=&quot;market://details?id=com.mirlimited.muchbetter&quot;'>market:// details</button></body>"></iframe>
+      <div id="androidStoreIframeStatus" class="status">Not started. Після відкриття Google Play web натисни “Show in Google Play”, якщо така кнопка є.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> Play Store install-flow із iframe/popup відкриває Play Market або зовнішній browser, WebView не показує Google Play всередині nested context.<br>
+        <span class="bug">Баг:</span> `play.google.com/store/apps/details` вантажиться всередині iframe/popup/parent WebView і дає `ERR_BLOCKED_BY_RESPONSE`, blank або недоступну сторінку.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>System apps</h3>
+      <a class="test-link" href="mailto:test@icloud.com?subject=WebView%20mailto%20test">mailto:</a>
+      <a class="test-link" href="tel:+123456789">tel:</a>
+      <a class="test-link" href="sms:+123456789?body=WebView%20SMS%20test">sms:</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> відкривається системний email/phone/SMS app.<br>
+        <span class="risk">Ризик:</span> app silently blocks non-http schemes.
+      </div>
+    </div>
+  </section>
+
+  <section id="ios-apps" data-platform="ios">
+    <h2>1i. iOS App Store / banks / universal links</h2>
+    <p>iOS/WKWebView кейси: `itms-apps://`, custom schemes, universal links, ATS/http behavior, fallback якщо app не встановлений.</p>
+
+    <div class="case">
+      <h3>App Store gate / install fallback</h3>
+      <button class="primary" onclick="openAppWithFallback('App Store Skrill search', 'itms-apps://itunes.apple.com/search?term=Skrill&entity=software', 'https://apps.apple.com/search?term=Skrill', 'appFallbackIos')">itms-apps:// search Skrill</button>
+      <button onclick="openAppWithFallback('App Store Revolut search', 'itms-apps://itunes.apple.com/search?term=Revolut&entity=software', 'https://apps.apple.com/search?term=Revolut', 'appFallbackIos')">itms-apps:// search Revolut</button>
+      <a class="test-link" href="https://apps.apple.com/search?term=Skrill">HTTPS App Store search</a>
+      <div id="appFallbackIos" class="status">iOS fallback text will appear here.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> відкривається App Store або HTTPS сторінка App Store.<br>
+        <span class="bug">Баг:</span> `itms-apps://` нічого не робить і немає fallback. Без цього користувач не поставить банк/платіжку з WebView.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>iOS bank/payment apps: single scheme list</h3>
+      <div id="iosBankGrid" class="scheme-grid"></div>
+      <div class="explain">
+        <span class="ok">ОК:</span> встановлений app відкривається або є fallback на App Store/HTTPS.<br>
+        <span class="bug">Баг:</span> no-op/blank/crash. Для iOS також перевірити `LSApplicationQueriesSchemes` у `Info.plist`.<br>
+        <span class="risk">Ризик:</span> список єдиний, без geo-розбиття. Для iOS schemes перевіряти `LSApplicationQueriesSchemes` і navigation delegate.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>iOS social / system schemes</h3>
+      <div class="scheme-grid" id="iosSystemGrid"></div>
+      <div class="explain">
+        <span class="ok">ОК:</span> Safari/App Store/Telegram/WhatsApp/mail/phone відкриваються передбачувано.<br>
+        <span class="risk">Ризик:</span> WKWebView може вимагати явну обробку schemes у navigation delegate.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>App Store from payment iframe / popup</h3>
+      <iframe srcdoc="<body style='font-family:sans-serif;background:#111;color:white;padding:14px'><h2>Payment iframe</h2><p>Install fallback inside nested PSP/payment context.</p><button style='font-size:18px;padding:12px;margin:8px 0' onclick='window.open(&quot;https://apps.apple.com/search?term=MuchBetter&quot;,&quot;_blank&quot;); parent.postMessage(&quot;app_store_iframe_popup_clicked&quot;,&quot;*&quot;)'>Open App Store web in popup</button><br><a href=&quot;https://apps.apple.com/search?term=MuchBetter&quot; target=&quot;_blank&quot; style=&quot;color:white;font-size:18px&quot;>target=_blank App Store web</a></body>"></iframe>
+      <div id="iosStoreIframeStatus" class="status">Not started. Перевір, чи App Store відкривається назовні, а WebView повертається в нормальний стан.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> App Store install-flow із iframe/popup відкриває App Store/Safari або контрольований external surface, parent WebView не губить state.<br>
+        <span class="bug">Баг:</span> App Store web лишається у nested WKWebView/popup, відкриває blank/error, або після повернення WebView зависає.
+      </div>
+    </div>
+  </section>
+
+  <section id="redirects" data-platform="common">
+    <h2>2. Редіректи</h2>
+    <div class="case">
+      <h3>JS redirect</h3>
+      <button onclick="location.href='https://www.wikipedia.org/?from=js_redirect'">location.href to wikipedia.org</button>
+      <button onclick="location.replace('https://github.com/?from=location_replace')">location.replace to github.com</button>
+      <div class="explain">
+        <span class="ok">ОК:</span> сторінка переходить на реальний домен, Back працює очікувано.<br>
+        <span class="bug">Баг:</span> WebView зависає, back stack ламається, redirect блокується.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>HTTP/HTTPS redirects</h3>
+      <a class="test-link" href="https://httpbin.org/redirect-to?url=https%3A%2F%2Fhttpbin.org%2Fget%3Ffrom%3Dhttps-302">HTTPS 302 to httpbin.org/get</a>
+      <a class="test-link" href="http://httpbin.org/redirect-to?url=https%3A%2F%2Fhttpbin.org%2Fget%3Ffrom%3Dhttp-to-https">HTTP 302 to HTTPS httpbin.org/get</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> 302 і http->https відкриваються без blank screen.<br>
+        <span class="bug">Баг:</span> WebView блокує HTTP redirect/cleartext перехід, показує blank/endless loading або policy error.<br>
+        Чистий HTTP без SSL винесений в окрему секцію `HTTP`.
+      </div>
+    </div>
+  </section>
+
+  <section id="windows" data-platform="common">
+    <h2>3. Нові вікна та модалки</h2>
+    <div class="case">
+      <h3>New windows</h3>
+      <button onclick="window.open('https://www.wikipedia.org/','_blank')">window.open wikipedia.org</button>
+      <a class="test-link" target="_blank" href="https://github.com/">target=_blank github.com</a>
+      <form target="_blank" action="https://httpbin.org/get" method="get">
+        <input name="q" value="webview target blank test" placeholder="Form query">
+        <button type="submit">Submit form target=_blank</button>
+      </form>
+      <div class="explain">
+        <span class="ok">ОК:</span> відкривається сторінка або зовнішній браузер без зависання.<br>
+        <span class="bug">Баг:</span> blank, no-op, або WebView втрачає поточну сторінку.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>JS native dialogs</h3>
+      <button onclick="testAlertDialog()">alert()</button>
+      <button onclick="testConfirmDialog()">confirm()</button>
+      <button onclick="testPromptDialog()">prompt()</button>
+      <div id="dialogStatus" class="status">Dialog result.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> WebView показує alert/confirm/prompt.<br>
+        <span class="bug">Баг:</span> кнопки не реагують або діалоги не показуються.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>HTML modal / dialog</h3>
+      <button onclick="showCustomModal()">Open custom modal</button>
+      <button onclick="document.getElementById('htmlDialog').showModal()">Open HTML &lt;dialog&gt;</button>
+      <dialog id="htmlDialog">
+        <h2>HTML dialog</h2>
+        <p>Якщо бачиш цю модалку по центру, HTML dialog працює.</p>
+        <button onclick="document.getElementById('htmlDialog').close()">Close dialog</button>
+      </dialog>
+      <div class="explain">
+        <span class="ok">ОК:</span> модалка зверху, фон блокується, close працює.<br>
+        <span class="bug">Баг:</span> модалка обрізана, під status/nav bar, не клікається close.
+      </div>
+    </div>
+  </section>
+
+  <section id="payments" data-platform="common">
+    <h2>4. Payment / bank challenge flows</h2>
+    <p>Mock-кейси для платіжок: 3DS, return URL, iframe popup, POST redirect, cookies/session, receipts, payment ids.</p>
+
+    <div class="case">
+      <h3>3DS / bank challenge mock</h3>
+      <button class="primary" onclick="start3dsMock()">Start 3DS challenge</button>
+      <div id="threeDsStage" class="payment-stage">3DS stage not started.</div>
+      <div id="threeDsStatus" class="status">Waiting.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> challenge відкривається в iframe, кнопка success повертає статус у parent, сторінка не втрачає сесію.<br>
+        <span class="bug">Баг:</span> iframe blank, postMessage не доходить, після challenge WebView зависає або Back stack ламається.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Payment success / fail / cancel / pending return URLs</h3>
+      <div class="grid2">
+        <button onclick="paymentReturn('success')">Return success</button>
+        <button onclick="paymentReturn('fail')">Return fail</button>
+        <button onclick="paymentReturn('cancel')">Return cancel</button>
+        <button onclick="paymentReturn('pending')">Return pending</button>
+      </div>
+      <div id="paymentReturnStatus" class="status">No return yet.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> кожен return state видно, URL/hash оновлюється, Back не викидає користувача з funnel.<br>
+        <span class="bug">Баг:</span> success/fail/cancel не відображаються або після return blank screen.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Payment inside iframe + popup from iframe</h3>
+      <iframe srcdoc="<body style='font-family:sans-serif;background:#111;color:white'><h2>Payment iframe</h2><button onclick='window.open(&quot;https://www.wikipedia.org/&quot;,&quot;_blank&quot;); parent.postMessage(&quot;payment_iframe_popup_clicked&quot;,&quot;*&quot;)'>Open bank popup</button></body>"></iframe>
+      <div class="explain">
+        <span class="ok">ОК:</span> popup/new window відкривається з iframe, parent не зависає, поточна сторінка не губиться.<br>
+        <span class="bug">Баг:</span> кнопка всередині iframe no-op, blank, або WebView втрачає основну сторінку.
+      </div>
+    </div>
+
+    <div class="case" data-platform="android">
+      <h3>Google Pay provider redirects</h3>
+      <button class="primary" onclick="openGooglePayProvider('direct')">Google Pay direct pay.google.com</button>
+      <button onclick="openGooglePayProvider('stripe')">Stripe-like Google Pay redirect</button>
+      <button onclick="openGooglePayProvider('adyen')">Adyen-like Google Pay redirect</button>
+      <button onclick="openGooglePayProvider('checkout')">Checkout-like Google Pay redirect</button>
+      <button onclick="window.open('https://pay.google.com/about/','_blank')">Google Pay target=_blank popup</button>
+      <div id="googlePayStatus" class="status">Google Pay provider flow not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> Google Pay / `pay.google.com` відкривається у зовнішньому браузері або контрольованому зовнішньому surface, після повернення WebView живий і без вічного loader.<br>
+        <span class="bug">Баг:</span> Google Pay лишається всередині WebView, блокується Google policy, показує blank/403/Method not available, або після повернення WebView зависає.
+      </div>
+    </div>
+
+    <div class="case" data-platform="android">
+      <h3>Google Pay inside provider iframe</h3>
+      <iframe srcdoc="<body style='font-family:sans-serif;background:#111;color:white'><h2>Provider iframe</h2><p>Google Pay button inside PSP iframe.</p><button onclick='window.open(&quot;https://pay.google.com/about/&quot;,&quot;_blank&quot;); parent.postMessage(&quot;google_pay_iframe_popup_clicked&quot;,&quot;*&quot;)'>Google Pay from iframe</button><br><br><a href=&quot;https://pay.google.com/about/&quot; target=&quot;_blank&quot; style=&quot;color:white&quot;>Google Pay iframe target=_blank link</a></body>"></iframe>
+      <div class="explain">
+        <span class="ok">ОК:</span> Google Pay із provider iframe відкривається назовні, parent WebView не губить стан і не зависає.<br>
+        <span class="bug">Баг:</span> iframe popup no-op, Google Pay відкривається всередині WebView, parent стає blank або показує нескінченний loader.
+      </div>
+    </div>
+
+    <div class="case" data-platform="android">
+      <h3>Payment Request / Google Pay feature check</h3>
+      <button onclick="checkPaymentRequestSupport()">Check PaymentRequest / Google Pay support</button>
+      <div id="paymentRequestStatus" class="status">Not checked.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> feature check не crash-иться; якщо PaymentRequest/Google Pay недоступний у WebView, app все одно має коректно вести Google Pay flow через зовнішній браузер.<br>
+        <span class="bug">Баг:</span> JS exception ламає сторінку або app очікує Google Pay API всередині WebView без fallback.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Universal Links / App Links</h3>
+      <a class="test-link" href="https://t.me/telegram">Telegram universal/app link</a>
+      <a class="test-link" href="https://wa.me/123456789">WhatsApp universal/app link</a>
+      <a class="test-link" href="https://www.instagram.com/">Instagram app link</a>
+      <a class="test-link" href="https://apps.apple.com/search?term=Skrill">App Store HTTPS universal-like fallback</a>
+      <a class="test-link" data-platform-item="android" href="https://play.google.com/store/search?q=Skrill&c=apps">Google Play HTTPS fallback</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> HTTPS app/universal links відкривають app або контрольований browser/store fallback.<br>
+        <span class="bug">Баг:</span> no-op, нескінченний redirect, blank після повернення.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Return from external app</h3>
+      <button onclick="openExternalUrl('https://t.me/telegram')">Open Telegram, then return</button>
+      <button data-platform-item="android" onclick="openExternalUrl('https://play.google.com/store/search?q=Skrill&c=apps')">Open Google Play web, then return</button>
+      <button onclick="openExternalUrl('https://apps.apple.com/search?term=Skrill')">Open App Store web, then return</button>
+      <div id="externalReturnStatus" class="status">Open external surface, return to app, check this page is still alive.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> після повернення WebView живий, scroll/status/run state збережені.<br>
+        <span class="bug">Баг:</span> app перезапускає funnel, показує blank, губить localStorage/session.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Third-party cookies / SameSite session risk</h3>
+      <button onclick="testPaymentSession()">Write merchant + payment session</button>
+      <iframe srcdoc="<script>document.cookie='iframe_payment_cookie=ok; SameSite=None; Secure'; parent.postMessage('iframe_cookie_attempt:' + document.cookie, '*')</script><body style='font-family:sans-serif'>Iframe cookie attempt sent to parent.</body>"></iframe>
+      <div id="paymentSessionStatus" class="status">Not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> merchant/session storage не губиться, iframe не ламає flow. На real HTTPS hosted сторінці додатково перевірити third-party cookies.<br>
+        <span class="bug">Баг:</span> після iframe/redirect session зникає, payment повертає користувача як нового.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>POST form redirect</h3>
+      <form target="_blank" action="https://httpbin.org/post" method="post">
+        <input name="merchant" value="webview-qa">
+        <input name="amount" value="50">
+        <input name="currency" value="CAD">
+        <button type="submit">POST payment form target=_blank</button>
+      </form>
+      <form action="https://httpbin.org/post" method="post">
+        <input name="merchant" value="webview-qa-inline">
+        <input name="return_url" value="https://www.wikipedia.org/">
+        <button type="submit">POST payment form same WebView</button>
+      </form>
+      <div class="explain">
+        <span class="ok">ОК:</span> POST submit працює, new window/same window не зависають, Back очікуваний.<br>
+        <span class="bug">Баг:</span> POST блокується, відкривається blank, form data губиться.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Download receipt / PDF</h3>
+      <a class="test-link primary" download href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf">Download HTTPS PDF receipt</a>
+      <a class="test-link" download href="https://httpbin.org/base64/V2ViVmlldyBRQSBUWFQgcmVjZWlwdDogNTAgQ0FE">Download HTTPS TXT receipt</a>
+      <div id="receiptStatus" class="status">No receipt downloaded.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> HTTPS receipt download/open UI зʼявляється, app не crash-иться.<br>
+        <span class="bug">Баг:</span> download no-op, файл не відкривається, немає DownloadListener/UIDocument handling.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Clipboard payment id / crypto address</h3>
+      <button onclick="copyPaymentId()">Copy payment id</button>
+      <button onclick="copyCryptoAddress()">Copy crypto BTC address</button>
+      <input id="clipboardPasteTarget" placeholder="Paste here to verify clipboard">
+      <div id="paymentClipboardStatus" class="status">Clipboard not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> payment id/crypto address копіюється і вставляється.<br>
+        <span class="risk">Ризик:</span> clipboard може бути заблокований без HTTPS/permission/user gesture.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Crypto QR tap / wallet scheme mis-detect</h3>
+      <div class="crypto-qr-card">
+        <button class="crypto-qr" type="button" aria-label="Mock crypto QR. Tap to copy address." onclick="copyCryptoQrAddress()"></button>
+        <div>
+          <div class="crypto-address" id="cryptoQrAddress">bc1qw4q7w0mockpaymentaddresswebviewqa6j2a</div>
+          <p>Mock QR: tap має копіювати адресу, а не відкривати гаманець.</p>
+        </div>
+      </div>
+      <button onclick="copyCryptoQrAddress()">Tap QR / copy address</button>
+      <button onclick="openExternalUrl('bitcoin:bc1qw4q7w0mockpaymentaddresswebviewqa6j2a?amount=0.001&label=WebView%20QA')">Open bitcoin: URI intentionally</button>
+      <button onclick="openExternalUrl('ethereum:0x0000000000000000000000000000000000000000?value=1000000000000000')">Open ethereum: URI intentionally</button>
+      <div id="cryptoQrStatus" class="status">Not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> tap по QR/адресі копіює чисту crypto address і не відкриває wallet app, якщо на сторінці немає `bitcoin:`/`ethereum:` deeplink.<br>
+        <span class="bug">Баг:</span> після crypto deeplink/new window лишається чорний/blank popup поверх WebView, app зависає або немає fallback назад до payment page.<br>
+        <span class="risk">Ризик:</span> `bitcoin:`/`ethereum:` навмисно мають відкривати wallet/system resolver. Це окремий позитивний контроль crypto schemes.
+      </div>
+    </div>
+  </section>
+
+  <section id="slots" data-platform="common">
+    <h2>5. Slot / casino game runtime</h2>
+    <p>Кейси для slot/game контейнерів: audio unlock, canvas/WebGL, heavy animation, nested iframes, postMessage bridge, Back/storage.</p>
+
+    <div class="case">
+      <h3>Audio unlock after tap</h3>
+      <button onclick="testAudioUnlock()">Play short beep</button>
+      <div id="audioStatus" class="status">Not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> звук стартує після user tap, app не mute-ить WebAudio повністю.<br>
+        <span class="bug">Баг:</span> AudioContext не запускається після tap або падає з exception.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Canvas / WebGL render</h3>
+      <button onclick="drawCanvasTest()">Draw Canvas 2D</button>
+      <button onclick="drawWebglTest()">Draw WebGL</button>
+      <canvas id="renderCanvas" class="test-canvas" width="640" height="240"></canvas>
+      <div id="renderStatus" class="status">Not rendered.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> Canvas/WebGL малюють кадр, немає чорного/порожнього canvas.<br>
+        <span class="bug">Баг:</span> WebGL unavailable, canvas blank, app crash/freeze.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Heavy animation / performance</h3>
+      <button onclick="startHeavyAnimation()">Run 10 sec animation</button>
+      <canvas id="perfCanvas" class="test-canvas" width="640" height="240"></canvas>
+      <div id="perfStatus" class="status">Not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> 10 секунд анімації без видимих фрізів, app не перегріває/не вбиває WebView.<br>
+        <span class="bug">Баг:</span> зависання, чорний canvas, сильно просідає FPS, app закривається.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Viewport scale / casino layout drift</h3>
+      <div class="grid2">
+        <button class="primary" onclick="saveViewportScaleBaseline()">Save baseline</button>
+        <button onclick="compareViewportScale()">Compare current</button>
+      </div>
+      <div class="grid2">
+        <button onclick="openViewportScalePopup()">Open popup then return</button>
+        <button onclick="location.reload()">Reload and compare</button>
+      </div>
+      <div id="viewportScaleStatus" class="status">Not started. Натисни Save baseline у нормальному стані, потім після повернення з гри/payment/app switch натисни Compare current.</div>
+      <div class="viewport-scale-stage" id="viewportScaleStage">
+        <div class="viewport-ruler" aria-hidden="true"></div>
+        <div class="viewport-casino-mock">
+          <div class="viewport-casino-header">
+            <div class="viewport-casino-logo"></div>
+            <strong>WIN SPIRIT</strong>
+            <span>Help</span>
+          </div>
+          <div class="viewport-casino-hero">
+            <strong>400 EUR + 100 FS bei 2 Einzahlungen</strong>
+            <div class="viewport-casino-gift"></div>
+          </div>
+          <div class="viewport-casino-strip">
+            <div class="viewport-casino-card">VIP Club<br><span class="ok">Neu</span></div>
+            <div class="viewport-casino-card">Secure payments<br>Mastercard</div>
+          </div>
+          <div class="viewport-casino-title">Casino</div>
+          <div class="viewport-casino-grid">
+            <div class="viewport-slot-tile"></div>
+            <div class="viewport-slot-tile"></div>
+            <div class="viewport-slot-tile"></div>
+            <div class="viewport-slot-tile"></div>
+            <div class="viewport-slot-tile"></div>
+            <div class="viewport-slot-tile"></div>
+          </div>
+          <div class="viewport-casino-bottom">
+            <span>Anmelden</span>
+            <span>Registrieren</span>
+          </div>
+        </div>
+      </div>
+      <div class="explain">
+        <span class="ok">ОК:</span> після reload/return/app switch `innerWidth`, `visualViewport.width`, `devicePixelRatio` і ширина mock layout майже не змінились; видно 3 slot tiles у ряд, bottom CTA не збільшений і не обрізаний.<br>
+        <span class="bug">Баг:</span> сторінка стала візуально більшою/меншою, кількість нижніх табів/плиток змінюється, hero виїжджає за екран, `visualViewport.width` або mock width змінився без зміни девайса/орієнтації. Часто причина: `loadWithOverviewMode=true`, не зафіксований `textZoom=100`, `setInitialScale(100)`, zoom controls.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>iOS React slot memory / cache pressure</h3>
+      <button class="primary" onclick="startSlotMemoryStress(10)">Open 10 slot views (~500 MB)</button>
+      <button onclick="addSlotMemoryView()">Add one more slot view (+50 MB)</button>
+      <button onclick="fillSlotStoragePressure()">Fill storage/cache payload</button>
+      <button class="warn" onclick="destroySlotMemoryStress()">Destroy all slot views</button>
+      <div id="slotMemoryStatus" class="status">Not started. Кожен mock slot тримає приблизно 50 MB payload + iframe/canvas. Цей кейс імітує слот, який не закривається повністю, а лишається згорнутим у DOM/WebView памʼяті.</div>
+      <div id="slotMemoryStage" class="slot-memory-stage">No slot views.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> після 10-15 послідовних slot views сторінка відповідає, кнопки клікаються, останній слот видно, білий екран не зʼявляється; після Destroy all стан відновлюється.<br>
+        <span class="bug">Баг:</span> на 10-15 слоті WebView зависає/біліє, кнопки не реагують, React route ніби згортає старі слоти, але не destroy/unmount їх; memory/cache pressure не звільняється після закриття гри.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Game iframe nested</h3>
+      <button onclick="buildNestedGameIframe()">Build nested game iframes</button>
+      <div id="nestedGameStage" class="game-stage">Nested game not started.</div>
+      <div id="nestedGameStatus" class="status">Waiting.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> parent iframe отримує повідомлення від nested child, scroll/click не ламаються.<br>
+        <span class="bug">Баг:</span> nested iframe blank, postMessage не проходить, parent freeze.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>postMessage bridge</h3>
+      <button onclick="simulateGameBridge('gameLoaded')">Send gameLoaded</button>
+      <button onclick="simulateGameBridge('balanceChanged')">Send balanceChanged</button>
+      <button onclick="simulateGameBridge('cashierOpen')">Send cashierOpen</button>
+      <div id="bridgeStatus" class="status">No bridge events.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> bridge events логуються, app не губить повідомлення гри/казино.<br>
+        <span class="bug">Баг:</span> message handlers не працюють або cashierOpen не відкриває потрібний flow.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Local/session storage persistence</h3>
+      <button onclick="writeGameStorage()">Write game state</button>
+      <button onclick="readGameStorage()">Read game state</button>
+      <button onclick="location.reload()">Reload page</button>
+      <div id="gameStorageStatus" class="status">No game state.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> localStorage переживає reload, sessionStorage живий у поточній сесії.<br>
+        <span class="bug">Баг:</span> balance/session/game state губиться після reload/back/return from external app.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Back button behavior in game</h3>
+      <button onclick="pushGameHistory()">Push fake game history state</button>
+      <button onclick="history.back()">Call history.back()</button>
+      <div id="backStatus" class="status">No history event yet.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> Back керовано повертає в попередній game state або показує expected confirm/exit behavior.<br>
+        <span class="bug">Баг:</span> системний Back викидає з app, закриває WebView або губить funnel без confirm.
+      </div>
+    </div>
+  </section>
+
+  <section id="forms" data-platform="common">
+    <h2>6. Поля вводу / клавіатура / форми</h2>
+    <div class="case">
+      <input type="text" placeholder="Text input">
+      <input type="email" placeholder="Email input">
+      <input type="password" placeholder="Password input">
+      <input type="number" inputmode="decimal" placeholder="Number / decimal keyboard">
+      <input type="tel" placeholder="Phone keyboard">
+      <input type="date">
+      <select>
+        <option>Dropdown option 1</option>
+        <option>Dropdown option 2</option>
+      </select>
+      <textarea placeholder="Textarea, перевірити перенос рядків і клавіатуру"></textarea>
+      <button onclick="setStatus('formStatus','Form button clicked. Якщо клавіатура не перекрила кнопку — добре.', 'ok')">Submit fake form</button>
+      <div id="formStatus" class="status">Focus inputs and check keyboard behavior.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> клавіатура не перекриває активне поле/CTA, scroll працює, input не губить фокус.<br>
+        <span class="bug">Баг:</span> клавіатура перекриває поле або кнопку, сторінка не скролиться, dropdown/date не відкривається.
+      </div>
+    </div>
+  </section>
+
+  <section id="casino" data-platform="common">
+    <h2>7. Casino provider demo/live links</h2>
+    <p>Зовнішні посилання можуть бути geo/provider restricted. Це нормально; тестуємо не виграш, а WebView behavior: redirect, iframe, orientation, audio/video, fullscreen, payment-like flows.</p>
+    <div class="case">
+      <h3>Slots / game catalogs / demos</h3>
+      <a class="test-link primary" href="https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20fruitsw&lang=en&cur=EUR">Pragmatic Play demo: Sweet Bonanza-like URL</a>
+      <a class="test-link" href="https://www.pragmaticplay.com/en/games/">Pragmatic Play official games catalog</a>
+      <a class="test-link" href="https://www.playngo.com/games">Play'n GO official games catalog</a>
+      <a class="test-link" href="https://www.netent.com/en/games/">NetEnt official games catalog</a>
+      <a class="test-link" href="https://www.redtiger.com/games">Red Tiger official games catalog</a>
+      <a class="test-link" href="https://www.hacksawgaming.com/games">Hacksaw Gaming official games catalog</a>
+      <a class="test-link" href="https://relax-gaming.com/products/casino-products/">Relax Gaming casino products</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> catalog/demo відкривається, orientation не ламається, звук/анімація/iframe не зависають.<br>
+        <span class="risk">Ризик:</span> provider може блокувати direct demo, але WebView має показати зрозумілу сторінку/помилку, не blank.
+      </div>
+    </div>
+    <div class="case">
+      <h3>Live providers / game shows</h3>
+      <a class="test-link" href="https://www.evolution.com/games/">Evolution official games</a>
+      <a class="test-link" href="https://www.ezugi.com/games/">Ezugi games</a>
+      <a class="test-link" href="https://www.pragmaticplay.com/en/live-casino/">Pragmatic Play Live Casino</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> live/provider page loads, video previews/fullscreen work where available.<br>
+        <span class="risk">Ризик:</span> публічні provider pages часто не дають справжній live stream; для повного тесту потрібен operator demo/staging launch.
+      </div>
+    </div>
+  </section>
+
+  <section id="media" data-platform="common">
+    <h2>8. Камера, фото, upload, media</h2>
+    <div class="case">
+      <h3>Camera getUserMedia</h3>
+      <button class="primary" onclick="testCamera()">Request camera</button>
+      <video id="cameraPreview" autoplay playsinline muted></video>
+      <div id="cameraStatus" class="status">Not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> Android permission prompt зʼявився, після Allow видно preview.<br>
+        <span class="bug">Баг:</span> prompt не зʼявляється, NotAllowedError/NotFoundError, чорний preview.
+      </div>
+    </div>
+    <div class="case">
+      <h3>File upload</h3>
+      <input type="file" accept="image/*,.pdf" onchange="filePicked(event, 'fileStatus1')">
+      <input type="file" accept="image/*" capture="environment" onchange="filePicked(event, 'fileStatus2')">
+      <input type="file" accept="image/*" multiple onchange="filePicked(event, 'fileStatus3')">
+      <div id="fileStatus1" class="status">Image/PDF upload status.</div>
+      <div id="fileStatus2" class="status">Camera capture upload status.</div>
+      <div id="fileStatus3" class="status">Multiple images upload status.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> відкривається chooser/camera, файл повертається у WebView.<br>
+        <span class="bug">Баг:</span> клік по upload нічого не робить, камера не відкривається, файл не повертається.
+      </div>
+    </div>
+    <div class="case">
+      <h3>Audio/video autoplay and inline playback</h3>
+      <video controls playsinline src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video>
+      <div class="explain">
+        <span class="ok">ОК:</span> відео програється inline або очікувано fullscreen.<br>
+        <span class="risk">Ризик:</span> autoplay може бути заблокований, але ручний play має працювати.
+      </div>
+    </div>
+    <div class="case">
+      <h3>Microphone getUserMedia</h3>
+      <button onclick="testMicrophone()">Request microphone</button>
+      <div id="micStatus" class="status">Not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> permission prompt зʼявився, після Allow аудіо stream granted.<br>
+        <span class="bug">Баг:</span> prompt не зʼявляється, NotAllowedError, WKWebView/Android WebView не прокидає permission у native app.
+      </div>
+    </div>
+  </section>
+
+  <section id="iframes" data-platform="common">
+    <h2>9. Iframes / embedded content</h2>
+    <div class="case">
+      <h3>srcdoc iframe</h3>
+      <iframe srcdoc="<body style='background:#111;color:white;font-family:sans-serif'><h2>srcdoc iframe OK</h2><button onclick='parent.postMessage(&quot;iframe clicked&quot;,&quot;*&quot;)'>postMessage</button></body>"></iframe>
+      <div id="iframeStatus" class="status">Waiting for iframe postMessage.</div>
+    </div>
+    <div class="case">
+      <h3>External iframe</h3>
+      <iframe id="externalIframe" onload="externalIframeLoaded()" onerror="externalIframeFailed()" src="https://www.openstreetmap.org/export/embed.html?bbox=24.02%2C49.82%2C24.05%2C49.85&layer=mapnik"></iframe>
+      <div id="externalIframeStatus" class="status">Waiting for external iframe load signal. Після load все одно перевір очима, чи iframe не порожній.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> iframe показує карту/контент або зрозуміле provider/browser block повідомлення.<br>
+        <span class="bug">Баг:</span> iframe залишається повністю білий/blank без пояснення, parent page freezes, scroll broken. Якщо цей самий iframe працює в Safari/Chrome, але blank у додатку - це WebView bug/risk.
+      </div>
+    </div>
+    <div class="case">
+      <h3>Sandbox iframe</h3>
+      <iframe sandbox="allow-scripts allow-forms allow-popups" srcdoc="<form target='_blank' action='https://httpbin.org/get'><input name='q' value='sandbox iframe popup'><button>Sandbox popup form</button></form><script>console.log('sandbox script ok')</script>"></iframe>
+      <div class="explain">
+        <span class="ok">ОК:</span> iframe form/popup behavior predictable.<br>
+        <span class="risk">Ризик:</span> деякі payment providers працюють подібно до sandbox/iframe.
+      </div>
+    </div>
+  </section>
+
+  <section id="deposit" data-platform="common">
+    <h2>10. Deposit amount UI: плюс/мінус/CTA</h2>
+    <div class="case">
+      <h3>Deposit amount mock</h3>
+      <p>Перевіряє keyboard, sticky CTA, нижні відступи, tap targets.</p>
+      <div class="deposit-row">
+        <button onclick="changeAmount(-10)">−</button>
+        <input id="amountInput" type="number" inputmode="decimal" value="50" min="0" step="10">
+        <button onclick="changeAmount(10)">+</button>
+      </div>
+      <div class="grid2">
+        <button onclick="setAmount(50)">50</button>
+        <button onclick="setAmount(100)">100</button>
+        <button onclick="setAmount(150)">150</button>
+        <button onclick="setAmount(200)">200</button>
+      </div>
+      <div style="height: 42vh"></div>
+      <div class="sticky-cta">
+        <button class="primary" onclick="setStatus('depositStatus','Deposit clicked with amount: ' + document.getElementById('amountInput').value, 'ok')">Deposit CAD</button>
+      </div>
+      <div id="depositStatus" class="status">Try plus/minus, presets, keyboard, and bottom CTA.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> плюс/мінус працюють, клавіатура не перекриває input/CTA, CTA не під navigation bar.<br>
+        <span class="bug">Баг:</span> CTA перекритий, input не редагується, tap zones занадто малі, preset не ставить суму.
+      </div>
+    </div>
+  </section>
+
+  <section id="extras" data-platform="common">
+    <h2>11. Додаткові WebView кейси</h2>
+    <div class="case">
+      <h3>Storage / cookies</h3>
+      <button onclick="testStorage()">Write localStorage, sessionStorage, cookie</button>
+      <div id="storageStatus" class="status">Not started.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> values persist after reload where expected.<br>
+        <span class="bug">Баг:</span> casino session/login/payment state губиться.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Clipboard</h3>
+      <button onclick="copyText()">navigator.clipboard.writeText</button>
+      <button onclick="readText()">navigator.clipboard.readText</button>
+      <div id="clipboardStatus" class="status">Clipboard result.</div>
+      <div class="explain">
+        <span class="risk">Ризик:</span> clipboard може вимагати HTTPS/permission; важливо для promo codes / payment ids.
+      </div>
+    </div>
+
+    <div class="case">
+      <h3>Download</h3>
+      <a class="test-link primary" download href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf">Download HTTPS PDF</a>
+      <a class="test-link" download href="https://httpbin.org/base64/V2ViVmlldyBRQSBUWFQgZG93bmxvYWQgdGVzdA==">Download HTTPS TXT</a>
+      <div id="downloadStatus" class="status">Download result.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> download UI/notification зʼявляється або файл відкривається очікувано.<br>
+        <span class="bug">Баг:</span> no-op, crash, немає download listener. `blob:`/`data:` download винесено з релізного набору, бо часто дає шум у scheme handling.
+      </div>
+    </div>
+  </section>
+
+  <section id="http-cleartext" data-platform="common">
+    <h2>12. HTTP без SSL / cleartext / ATS</h2>
+    <p>Для цього типу WebView funnel HTTP/cleartext має відкриватись. Блокування HTTP через ATS/cleartext policy вважається багом інтеграції, бо частина редіректів/платіжних проміжних сторінок може бути без SSL.</p>
+    <div class="case">
+      <h3>Direct HTTP pages</h3>
+      <a class="test-link" href="http://neverssl.com/">http://neverssl.com</a>
+      <a class="test-link" href="http://httpforever.com/">http://httpforever.com</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> HTTP сторінка відкривається у WebView без SSL-блокування.<br>
+        <span class="bug">Баг:</span> HTTP блокується, blank/endless loading/crash, `net::ERR_CLEARTEXT_NOT_PERMITTED`, ATS/NSAppTransportSecurity помилка або інша policy block. iOS: відсутній `NSAppTransportSecurity` для WebView - баг у додатку.
+      </div>
+    </div>
+    <div class="case">
+      <h3>HTTP POST + redirect</h3>
+      <form action="http://httpbin.org/post" method="post" target="_blank">
+        <input name="cleartext_post" value="webview-payment-http-post">
+        <button type="submit">HTTP POST target=_blank</button>
+      </form>
+      <a class="test-link" href="http://httpbin.org/redirect-to?url=https%3A%2F%2Fhttpbin.org%2Fget%3Ffrom%3Dcleartext-redirect">HTTP redirect to HTTPS</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> cleartext POST відправляється, HTTP redirect проходить, WebView не блокує перехід через відсутність SSL.<br>
+        <span class="bug">Баг:</span> cleartext POST/redirect блокується, no-op/blank, POST silent fail, `ERR_CLEARTEXT_NOT_PERMITTED`, ATS/NSAppTransportSecurity block. Для iOS треба додати/налаштувати `NSAppTransportSecurity` під WebView.
+      </div>
+    </div>
+  </section>
+
+  <section id="security" data-platform="common">
+    <h2>13. Security / provider blocks</h2>
+    <div class="case">
+      <h3>Mixed content iframe</h3>
+      <iframe srcdoc="<body style='font-family:sans-serif'><h2>Mixed content iframe</h2><img src='http://neverssl.com/favicon.ico' onload='parent.postMessage(&quot;mixed_img_loaded&quot;,&quot;*&quot;)' onerror='parent.postMessage(&quot;mixed_img_blocked&quot;,&quot;*&quot;)'><p>HTTP image from HTTPS-like context simulation.</p></body>"></iframe>
+      <a class="test-link" href="https://mixed.badssl.com/">mixed.badssl.com</a>
+      <div class="explain">
+        <span class="ok">ОК:</span> mixed content або блокується контрольовано, або відображається згідно з policy app.<br>
+        <span class="bug">Баг:</span> blank без пояснення, parent page freezes.
+      </div>
+    </div>
+    <div class="case">
+      <h3>CSP blocked iframe/script</h3>
+      <iframe srcdoc="<meta http-equiv='Content-Security-Policy' content=&quot;default-src 'none'; script-src 'none'&quot;><body style='font-family:sans-serif'><h2>CSP page</h2><script>parent.postMessage('csp_script_ran_bug','*')</script><p>If script is blocked, CSP works.</p></body>"></iframe>
+      <button onclick="setStatus('cspStatus','If no csp_script_ran_bug message appeared in log, CSP blocked script as expected.', 'ok')">Check CSP result</button>
+      <div id="cspStatus" class="status">Waiting.</div>
+      <div class="explain">
+        <span class="ok">ОК:</span> script у CSP iframe не виконується, parent не отримує `csp_script_ran_bug`.<br>
+        <span class="bug">Баг:</span> CSP ігнорується або iframe ламає parent page.
+      </div>
+    </div>
+  </section>
+
+  <section id="popup-contracts" data-platform="common">
+    <h2>14. Popup / Universal Links / internal URLs</h2>
+
+    <div class="case">
+      <h3>Empty popup then POST form</h3>
+      <button onclick="qaCreatePostWindow()">Open blank popup, then POST inside it</button>
+      <div id="qaPostStatus" class="status">Очікування.</div>
+      <div class="explain"><span class="ok">ОК:</span> у відкритому popup натиснути «Send POST into this popup», без повернення назад. Через opener батьківська сторінка надсилає POST саме в це вікно. Відкривається JSON; у form є qa_case=blank-popup-post і показана мітка qa_marker. Після перевірки натиснути Back додатку: основна QA-сторінка залишається працездатною.<br><span class="bug">Баг:</span> білий екран, загублений POST/body, відсутній opener, нове непов'язане вікно або заблокована основна сторінка після закриття popup. Серверна помилка сама по собі не підтверджує дефект додатку.</div>
+    </div>
+
+    <div class="case">
+      <h3>Popup window.opener round trip</h3>
+      <button onclick="qaOpenProbe('opener')">Open popup and test opener</button>
+      <div id="qaOpenerStatus" class="status">Очікування.</div>
+      <div class="explain"><span class="ok">ОК:</span> у popup натиснути «Send to opener». Батьківська сторінка отримує повідомлення, popup отримує відповідь ACK.<br><span class="bug">Баг:</span> window.opener відсутній, повідомлення губляться або замість popup замінюється основна сторінка.</div>
+    </div>
+
+    <div class="case">
+      <h3>Popup window.close</h3>
+      <button onclick="qaOpenProbe('close')">Open closable popup</button>
+      <button onclick="qaCheckClosed()">Check popup closed</button>
+      <div id="qaCloseStatus" class="status">Очікування.</div>
+      <div class="explain"><span class="ok">ОК:</span> у popup натиснути «window.close()»: закривається лише popup, видно цю сторінку з попереднім станом.<br><span class="bug">Баг:</span> закривається весь офер, popup залишається або після нього білий екран.</div>
+    </div>
+
+    <div class="case">
+      <h3>Nested popup stack</h3>
+      <button onclick="qaOpenProbe('nested')">Open level 1 popup</button>
+      <div id="qaNestedStatus" class="status">Очікування.</div>
+      <div class="explain"><span class="ok">ОК:</span> у рівні 1 відкрити рівень 2; у рівні 2 перевірити opener та закрити його. Повернутися на рівень 1, закрити його й повернутися сюди.<br><span class="bug">Баг:</span> другий popup не відкривається, зв'язок opener губиться або закриття одного знищує весь стек.</div>
+    </div>
+
+    <div class="case">
+      <h3>Universal Link in popup</h3>
+      <label for="qaUniversalUrl">HTTPS Universal Link</label>
+      <input id="qaUniversalUrl" type="url" value="https://t.me/telegram" style="width:100%;box-sizing:border-box">
+      <button onclick="qaOpenUniversal(false)">Open HTTPS directly in popup</button>
+      <button onclick="qaOpenUniversal(true)">Open blank popup, then tap HTTPS</button>
+      <div id="qaUniversalStatus" class="status">Повторити зі встановленою цільовою апкою та без неї. Можна підставити реальний URL банку без зміни коду.</div>
+      <div class="explain"><span class="ok">ОК:</span> асоційований HTTPS URL відкриває потрібний додаток; якщо він недоступний — працює web-fallback. Повернення не губить офер і не залишає порожній popup.<br><span class="bug">Баг:</span> no-op, хибний App not found, втрачена сторінка або вічний loader. Звичайний HTTPS URL не є доказом підтримки Universal Links; потрібна асоціація домену з цільовою апкою.</div>
+    </div>
+
+    <div class="case">
+      <h3>Internal blob / data navigation</h3>
+      <div class="grid2">
+        <button onclick="qaInternalUrl('blob','main')">blob: main frame</button>
+        <button onclick="qaInternalUrl('data','main')">data: main frame</button>
+        <button onclick="qaInternalUrl('blob','popup')">blob: popup</button>
+        <button onclick="qaInternalUrl('data','popup')">data: popup</button>
+        <button onclick="qaInternalUrl('blob','iframe')">blob: iframe navigation</button>
+        <button onclick="qaInternalUrl('data','iframe')">data: iframe navigation</button>
+      </div>
+      <div id="qaInternalStage"></div>
+      <div id="qaInternalStatus" class="status">Очікування. Main frame змінює поточну сторінку; повернутися кнопкою Back додатку.</div>
+      <div class="explain"><span class="ok">ОК:</span> локальний документ показує контрольний текст; у iframe змінюється лише iframe. Якщо політика рушія забороняє навігацію, основна сторінка залишається працездатною.<br><span class="bug">Баг:</span> внутрішній URL передається в систему, відкривається стороння апка, показується App not found або губиться основна сторінка. Цей тест не перевіряє завантаження файлів.</div>
+    </div>
+  </section>
+
+  <section id="payment-keyboard" data-platform="common">
+    <h2>15. Payment form / keyboard / focus</h2>
+    <div class="case">
+      <h3>Payment modal with nested scroll and dynamic validation</h3>
+      <button onclick="qaKeyboardOpen('modal')">Open payment modal</button>
+      <div class="explain"><span class="ok">ОК:</span> ввести кілька символів у кожне поле, особливо City, First name, Last name та Date of birth. Після першого символу з'являються додаткові поля, але активний input не замінюється. Клавіатура не закривається, до нижніх полів можна прокрутити форму.<br><span class="bug">Баг:</span> втрата фокуса, закриття клавіатури без дії користувача, недоступне поле за клавіатурою або footer. Лише тестові дані, без реальних платіжних реквізитів.</div>
+    </div>
+    <div class="case">
+      <h3>Payment iframe keyboard and focus</h3>
+      <button onclick="qaKeyboardOpen('iframe')">Open same-origin payment iframe</button>
+      <button onclick="qaKeyboardOpen('opaque')">Open sandbox opaque-origin payment iframe</button>
+      <div class="explain"><span class="ok">ОК:</span> повторити введення та прокрутку у всіх полях iframe. Перемикання text/numeric клавіатури не губить фокус чи дані.<br><span class="bug">Баг:</span> лише iframe втрачає фокус, обрізається або залишається під клавіатурою. Sandbox перевіряє ізольований origin, але не є точною копією зовнішнього PSP.</div>
+    </div>
+    <div class="case">
+      <h3>Payment popup keyboard and return</h3>
+      <button onclick="qaKeyboardOpen('popup')">Open payment popup</button>
+      <div class="explain"><span class="ok">ОК:</span> заповнити верхні та нижні поля, закрити клавіатуру через Done, потім popup через його кнопку. Основна QA-сторінка залишається активною.<br><span class="bug">Баг:</span> введення переривається, поле недоступне, після повернення блокування або білий екран.</div>
+    </div>
+    <div class="status" id="qaKeyboardStatus">Журнал містить лише назви полів, довжину введення, фокус та розміри viewport. Значення полів не записуються.</div>
+    <button onclick="qaKeyboardCopyLog()">Copy keyboard diagnostic log</button>
+    <button onclick="qaKeyboardClearLog()">Clear keyboard diagnostic log</button>
+    <pre id="qaKeyboardLog" class="status attempt-log">Очікування.</pre>
+  </section>
+
+  <section id="run-summary" data-platform="common" class="run-summary">
+    <h2>Run summary</h2>
+    <div id="runStats" class="status">Stats loading...</div>
+    <div class="grid2">
+      <button onclick="copyRunSummary()">Copy run summary</button>
+      <button onclick="resetRun()">Reset run</button>
+    </div>
+    <h3>Auto/click log</h3>
+    <div id="attemptLog" class="status attempt-log">No attempts yet.</div>
+    <div class="explain">
+      Авточек тут обмежений можливостями сторінки: HTML точно запамʼятовує, що ти натискав, ловить повернення/втрату фокуса і може сам ставити OK/FAIL для частини JS/API тестів. Для deeplink-ів, банків і зовнішніх додатків ручна ✓/✕ відмітка все одно головна.
+    </div>
+  </section>
+
+  <footer>
+    Як тестувати: відкривай секції по черзі. Якщо бачиш результат, описаний як “Баг”, роби скрін/відео і заводь bug на WebView integration.
+  </footer>
+
+  <div id="customModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Custom modal</h2>
+      <p>Якщо ця модалка по центру і кнопка закриття клікається — custom modal OK.</p>
+      <button onclick="hideCustomModal()">Close modal</button>
+    </div>
+  </div>
+
+  <div id="fallbackModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="fallbackTitle">Додаток не знайдено</h2>
+      <p id="fallbackText">Якщо нативний додаток не відкрився, WebView має показати зрозумілий fallback.</p>
+      <a id="fallbackInstallLink" class="test-link primary" href="https://play.google.com/store">Встановити додаток</a>
+      <button onclick="returnToTestPage()">Back to test</button>
+      <button onclick="hideFallbackModal()">Close fallback</button>
+    </div>
+  </div>
+
+  <div id="infoModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="infoTitle">Case info</h2>
+      <div id="infoBody" class="status info-text">Info.</div>
+      <button class="close-button" onclick="hideInfoModal()">Close info</button>
+    </div>
+  </div>
+
+  <div id="bugModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="bugTitle">Bug report</h2>
+      <select id="bugSeverity">
+        <option value="High">Severity: High</option>
+        <option value="Medium">Severity: Medium</option>
+        <option value="Low">Severity: Low</option>
+        <option value="Critical">Severity: Critical</option>
+      </select>
+      <select id="bugScreenshot">
+        <option value="Yes">Screenshot/video: Yes</option>
+        <option value="No">Screenshot/video: No</option>
+      </select>
+      <textarea id="bugActual" placeholder="Actual result: що саме побачив тестер"></textarea>
+      <textarea id="bugReportText" class="bug-report-textarea" readonly></textarea>
+      <button onclick="refreshBugReport()">Refresh report</button>
+      <button onclick="copyBugReport()">Copy bug report</button>
+      <button class="close-button" onclick="hideBugModal()">Close bug report</button>
+    </div>
+  </div>
+
+  <div class="bottom-actions">
+    <button onclick="scrollToNextCase('open')">Next open</button>
+    <button onclick="markVisibleCase('pass')">✓ visible</button>
+    <button onclick="markVisibleCase('fail')">X visible</button>
+    <button onclick="openBugForVisibleCase()">Bug</button>
+  </div>
+  <button class="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Вгору">↑</button>
+
+  <script>
+    var RUN_KEY = 'webviewQaReleaseCandidate.v1';
+    var runState = loadRunState();
+    var lastTrackableAction = null;
+    var lastTrackableActionAt = 0;
+    var pendingAppProbe = null;
+    var nativeWindowOpen = window.open;
+    window.open = function () {
+      logAttempt('window.open requested: ' + (arguments[0] || ''));
+      var result = nativeWindowOpen.apply(window, arguments);
+      logAttempt(result ? 'window.open returned window handle' : 'window.open returned null/blocked');
+      if (lastTrackableAction && Date.now() - lastTrackableActionAt < 1200) {
+        setAutoResult(lastTrackableAction.closest('.case'), result ? 'ok' : 'risk', result ? 'window.open returned handle' : 'window.open returned null/blocked');
+      }
+      return result;
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      renderPlatformSchemeGrids();
+      prepareCaseBodies();
+      assignCaseCodes();
+      classifyCases();
+      injectRunControls();
+      applyActionClicks();
+      applyAutoResults();
+      restoreUiMode();
+      updateSafeViewportStatus();
+      updateRunStats();
+      applyCaseFilter();
+      applyPlatformFilter();
+      applyAdvancedFilters();
+      applyCollapsedState();
+      applyCaseHash();
+      setTimeout(checkExternalIframeTimeout, 6000);
+    });
+
+    window.addEventListener('resize', updateSafeViewportStatus);
+    window.addEventListener('hashchange', applyCaseHash);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateSafeViewportStatus);
+      window.visualViewport.addEventListener('scroll', updateSafeViewportStatus);
+    }
+    document.addEventListener('visibilitychange', function () {
+      logAttempt('page visibility: ' + document.visibilityState);
+      if (document.visibilityState === 'hidden') markPendingAppProbe('likely-opened', 'page became hidden');
+      if (document.visibilityState === 'visible') markPendingAppProbe('returned', 'page visible again');
+    });
+    window.addEventListener('pagehide', function () {
+      logAttempt('pagehide: WebView/browser left this page or opened another surface');
+      markPendingAppProbe('likely-opened', 'pagehide');
+    });
+    window.addEventListener('pageshow', function () {
+      logAttempt('pageshow: returned to test page');
+      markPendingAppProbe('returned', 'pageshow');
+    });
+    window.addEventListener('focus', function () {
+      logAttempt('window focus returned');
+      markPendingAppProbe('returned', 'focus returned');
+    });
+    window.addEventListener('blur', function () {
+      logAttempt('window blur: possible app switch or chooser');
+      markPendingAppProbe('likely-opened', 'window blur');
+    });
+    document.addEventListener('click', function (event) {
+      var target = event.target.closest('a, button, input, select, textarea');
+      if (!target || target.closest('.mark-tools')) return;
+      var label = target.textContent || target.value || target.placeholder || target.tagName;
+      logAttempt('clicked: ' + cleanText(label));
+      var actionTarget = target.closest('button, a.test-link, label.file-label, input[type="submit"], input[type="file"]');
+      if (actionTarget && isTrackableAction(actionTarget)) {
+        lastTrackableAction = actionTarget;
+        lastTrackableActionAt = Date.now();
+        recordActionClick(actionTarget);
+      }
+    }, true);
+
+    window.addEventListener('message', function (event) {
+      if (event.data && event.data.qaKeyboardProbe === true) {
+        qaKeyboardReceive(event);
+        return;
+      }
+      if (event.data && event.data.qaPopupProbe === true) {
+        qaReceivePopupMessage(event);
+        return;
+      }
+      setStatus('iframeStatus', 'postMessage received: ' + event.data, 'ok');
+      if (String(event.data).indexOf('3ds:') === 0) setStatus('threeDsStatus', '3DS result: ' + event.data.replace('3ds:', ''), 'ok');
+      if (String(event.data).indexOf('iframe_cookie_attempt:') === 0) setStatus('paymentSessionStatus', 'Iframe cookie message:\n' + event.data + '\nMerchant local=' + localStorage.getItem('merchant_session'), 'ok');
+      if (event.data === 'mixed_img_loaded' || event.data === 'mixed_img_blocked') setStatus('cspStatus', 'Security iframe message: ' + event.data, 'warn');
+      if (event.data === 'csp_script_ran_bug') setStatus('cspStatus', 'BUG/RISK: CSP script executed inside iframe.', 'bug');
+      if (event.data === 'payment_iframe_popup_clicked') logAttempt('payment iframe requested popup');
+      if (event.data === 'play_store_iframe_popup_clicked') setStatus('androidStoreIframeStatus', 'Payment iframe requested Google Play popup.\nExpected: Play Market/external browser opens. Bug: play.google.com remains embedded and shows ERR_BLOCKED_BY_RESPONSE.', 'warn');
+      if (event.data === 'app_store_iframe_popup_clicked') setStatus('iosStoreIframeStatus', 'Payment iframe requested App Store popup.\nExpected: App Store/Safari/external surface opens. Bug: App Store remains embedded, blank, or parent WebView freezes.', 'warn');
+      if (String(event.data).indexOf('nested_game:') === 0) setStatus('nestedGameStatus', 'Nested game message: ' + event.data, 'ok');
+      markNearestCase(document.getElementById('iframeStatus'), 'pass');
+    });
+
+    function externalIframeLoaded() {
+      setStatus('externalIframeStatus', 'Load event fired for external iframe. Якщо бачиш карту/контент або зрозумілий block message - OK. Якщо область біла/blank - це bug/risk WebView iframe rendering.', 'warn');
+    }
+
+    function externalIframeFailed() {
+      setStatus('externalIframeStatus', 'FAIL/RISK: external iframe error event fired. Перевір, чи це provider/network block або WebView iframe issue.', 'bug');
+    }
+
+    function checkExternalIframeTimeout() {
+      var el = document.getElementById('externalIframeStatus');
+      if (!el || !/^Waiting/.test(el.textContent)) return;
+      setStatus('externalIframeStatus', 'Manual check: external iframe did not produce a clear load signal in 6s. Якщо область біла/blank - порівняй у Safari/Chrome; якщо там працює, заводь WebView bug.', 'warn');
+    }
+
+    async function sendAndroidInitRequest(event) {
+      event.preventDefault();
+      var output = document.getElementById('androidInitResult');
+      var button = document.getElementById('androidInitSend');
+      var rawUrl = document.getElementById('androidInitUrl').value.trim();
+      var gaid = document.getElementById('androidInitGaid').value.trim();
+      var url;
+      try {
+        url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl);
+        if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw new Error('invalid URL');
+        if (url.pathname === '/') url.pathname = '/init';
+        url.hash = '';
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(gaid)) {
+          output.textContent = 'Введи GAID у форматі xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.';
+          return;
+        }
+      } catch (error) {
+        output.textContent = 'Введи коректний HTTP/HTTPS домен або повний URL запиту.';
+        return;
+      }
+      button.disabled = true;
+      var controller = new AbortController();
+      var timeout = setTimeout(function () { controller.abort(); }, 30000);
+      var requestBody = JSON.stringify({ gaid: gaid });
+      output.textContent = 'POST ' + url.href + '\n' + requestBody + '\n\nНадсилання…';
+      try {
+        // A safelisted content type sends the JSON body without a CORS preflight.
+        await fetch(url.href, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: requestBody,
+          signal: controller.signal
+        });
+        output.textContent = 'POST ' + url.href + '\n' + requestBody +
+          '\n\nЗапит відправлено без читання відповіді. Прийняття GAID сервером не підтверджено.';
+      } catch (error) {
+        output.textContent = 'POST ' + url.href + '\n' + requestBody + '\n\n' +
+          (error.name === 'AbortError' ? 'Час очікування вичерпано (30 секунд).' :
+            'Не вдалося завершити відправку: ' + error.message +
+            '\nПеревір мережу, URL і доступність сервера.');
+      } finally {
+        clearTimeout(timeout);
+        button.disabled = false;
+      }
+    }
+
+    function setStatus(id, text, kind) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'status ' + (kind || '');
+      el.textContent = text;
+      if (kind === 'ok') markNearestCase(el, 'pass');
+      if (kind === 'bug') markNearestCase(el, 'fail');
+      if (kind === 'warn') logAttempt('manual check needed: ' + id);
+      if (kind === 'ok') setAutoResult(el.closest('.case'), 'ok', cleanText(text));
+      if (kind === 'bug') setAutoResult(el.closest('.case'), 'risk', cleanText(text));
+      if (kind === 'warn') setAutoResult(el.closest('.case'), 'manual', cleanText(text));
+    }
+
+    var ANDROID_SCHEMES = [
+      ['RBC banking', 'rbcbanking://', 'https://play.google.com/store/search?q=RBC%20Mobile&c=apps'],
+      ['BMO bmoolbb', 'bmoolbb://', 'https://play.google.com/store/search?q=BMO%20Mobile%20Banking&c=apps'],
+      ['CIBC', 'cibcbanking://', 'https://play.google.com/store/search?q=CIBC%20Mobile&c=apps'],
+      ['Scotiabank', 'scotiabank://', 'https://play.google.com/store/search?q=Scotiabank&c=apps'],
+      ['TD Canada Trust', 'tdct://', 'https://play.google.com/store/search?q=TD%20Canada%20Trust&c=apps'],
+      ['Revolut', 'revolut://', 'https://play.google.com/store/search?q=Revolut&c=apps'],
+      ['Monzo', 'monzo://', 'https://play.google.com/store/search?q=Monzo&c=apps'],
+      ['Rabobank', 'rabobank://', 'https://play.google.com/store/search?q=Rabobank&c=apps'],
+      ['Rabobank openbanking', 'nl.rabobank.openbanking://', 'https://play.google.com/store/search?q=Rabobank&c=apps'],
+      ['ASN iDEAL', 'nl-asnbank-ideal://', 'https://play.google.com/store/search?q=ASN%20Bank&c=apps'],
+      ['Triodos', 'triodosmobilebanking://', 'https://play.google.com/store/search?q=Triodos&c=apps'],
+      ['Paytm MP', 'paytmmp://', 'https://play.google.com/store/search?q=Paytm&c=apps'],
+      ['PhonePe', 'phonepe://', 'https://play.google.com/store/search?q=PhonePe&c=apps'],
+      ['Bitcoin wallet', 'bitcoin:', 'https://play.google.com/store/search?q=bitcoin%20wallet&c=apps'],
+      ['Ethereum wallet', 'ethereum:', 'https://play.google.com/store/search?q=ethereum%20wallet&c=apps']
+    ];
+
+    var IOS_SCHEMES = [
+      ['App Store Skrill', 'itms-apps://itunes.apple.com/search?term=Skrill&entity=software', 'https://apps.apple.com/search?term=Skrill'],
+      ['BMO', 'bmoolbb://', 'https://apps.apple.com/search?term=BMO%20Mobile%20Banking'],
+      ['CIBC', 'cibcbanking://', 'https://apps.apple.com/search?term=CIBC%20Mobile'],
+      ['Scotiabank', 'scotiabank://', 'https://apps.apple.com/search?term=Scotiabank'],
+      ['TD Canada Trust', 'tdct://', 'https://apps.apple.com/search?term=TD%20Canada%20Trust'],
+      ['Revolut', 'revolut://', 'https://apps.apple.com/search?term=Revolut'],
+      ['Monzo', 'monzo://', 'https://apps.apple.com/search?term=Monzo'],
+      ['ASN iDEAL', 'nl-asnbank-ideal://', 'https://apps.apple.com/search?term=ASN%20Bank'],
+      ['Triodos', 'triodosmobilebanking://', 'https://apps.apple.com/search?term=Triodos'],
+      ['Paytm MP', 'paytmmp://', 'https://apps.apple.com/search?term=Paytm'],
+      ['PhonePe', 'phonepe://', 'https://apps.apple.com/search?term=PhonePe']
+    ];
+
+    var IOS_SYSTEM_SCHEMES = [
+      ['Mail', 'mailto:test@icloud.com?subject=WebView%20test', 'https://www.icloud.com/mail'],
+      ['Phone', 'tel:+123456789', 'https://support.apple.com/iphone'],
+      ['SMS', 'sms:+123456789&body=WebView%20SMS%20test', 'https://support.apple.com/iphone'],
+      ['Telegram', 'tg://resolve?domain=telegram', 'https://t.me/telegram'],
+      ['WhatsApp', 'whatsapp://send?text=WebView%20test', 'https://www.whatsapp.com/'],
+      ['Facebook', 'fb://profile', 'https://www.facebook.com/'],
+      ['X / Twitter', 'twitter://', 'https://x.com/'],
+      ['Safari HTTPS', 'x-safari-https://www.wikipedia.org', 'https://www.wikipedia.org/']
+    ];
+
+    function playSearch(term) {
+      return 'https://play.google.com/store/search?q=' + encodeURIComponent(term) + '&c=apps';
+    }
+
+    function appStoreSearch(term) {
+      return 'https://apps.apple.com/search?term=' + encodeURIComponent(term);
+    }
+
+    function regionRows(rows, store) {
+      return rows.map(function (row) {
+        var name = row[0];
+        var queryOrUrl = row[2] || name;
+        var fallback = /^https?:\/\//.test(queryOrUrl)
+          ? queryOrUrl
+          : (store === 'ios' ? appStoreSearch(queryOrUrl) : playSearch(queryOrUrl));
+        var scheme = row[1] || fallback;
+        return [name, scheme, fallback];
+      });
+    }
+
+    var BANK_CA = [
+      ['RBC Banking', 'rbcbanking://', 'RBC Mobile'],
+      ['BMO Mobile Banking', 'bmoolbb://', 'BMO Mobile Banking'],
+      ['CIBC Mobile Banking', 'cibcbanking://', 'CIBC Mobile Banking'],
+      ['Scotiabank', 'scotiabank://', 'Scotiabank'],
+      ['TD Canada Trust', 'tdct://', 'TD Canada Trust']
+    ];
+
+    var BANK_AU = [
+      ['Up Bank', 'up://', 'Up Bank']
+    ];
+
+    var BANK_UK = [
+      ['Revolut', 'revolut://', 'Revolut'],
+      ['Monzo', 'monzo://', 'Monzo Bank'],
+      ['Royal Bank of Scotland', 'rbs://', 'Royal Bank of Scotland'],
+      ['Nationwide', 'nationwide://', 'Nationwide Banking'],
+      ['Santander UK', 'santanderuk://', 'Santander UK'],
+      ['TSB Bank', 'tsb://', 'TSB Bank'],
+      ['Chase UK', 'chase://', 'Chase UK'],
+      ['Wise', 'wise://', 'Wise']
+    ];
+
+    var BANK_EU = [
+      ['N26', 'n26://', 'N26'],
+      ['Revolut', 'revolut://', 'Revolut'],
+      ['Wise', 'wise://', 'Wise'],
+      ['PayPal', 'paypal://', 'PayPal'],
+      ['Klarna', 'klarna://', 'Klarna'],
+      ['Rabobank', 'rabobank://', 'Rabobank'],
+      ['Rabobank Open Banking', 'nl.rabobank.openbanking://', 'Rabobank'],
+      ['Triodos', 'triodosmobilebanking://', 'Triodos Bank'],
+      ['Openbank', 'openbank://', 'Openbank'],
+      ['BBVA', 'bbva://', 'BBVA'],
+      ['CaixaBank', 'caixabank://', 'CaixaBank'],
+      ['Deutsche Bank', 'deutschebank://', 'Deutsche Bank'],
+      ['Commerzbank', 'commerzbank://', 'Commerzbank']
+    ];
+
+    var REMOVED_ANDROID_BANK_SCHEMES = new Set([
+      'rbs://',
+      'nationwide://',
+      'santanderuk://',
+      'tsb://',
+      'chase://',
+      'wise://',
+      'n26://',
+      'openbank://',
+      'bbva://',
+      'deutschebank://',
+      'commerzbank://'
+    ]);
+
+    var REMOVED_IOS_BANK_SCHEMES = new Set([
+      'rbcbanking://',
+      'rbs://',
+      'santanderuk://',
+      'chase://',
+      'wise://',
+      'n26://',
+      'bbva://',
+      'deutschebank://',
+      'commerzbank://',
+      'tez://upi/pay'
+    ]);
+
+    var ANDROID_ALL_BANK_SCHEMES = mergeSchemeRows(
+      ANDROID_SCHEMES,
+      regionRows(BANK_CA, 'android'),
+      regionRows(BANK_AU, 'android'),
+      regionRows(BANK_UK, 'android'),
+      regionRows(BANK_EU, 'android')
+    ).filter(function(row) {
+      return !REMOVED_ANDROID_BANK_SCHEMES.has(String(row[1] || '').toLowerCase());
+    });
+    var IOS_ALL_BANK_SCHEMES = mergeSchemeRows(
+      IOS_SCHEMES,
+      regionRows(BANK_CA, 'ios'),
+      regionRows(BANK_AU, 'ios'),
+      regionRows(BANK_UK, 'ios'),
+      regionRows(BANK_EU, 'ios')
+    ).filter(function(row) {
+      return !REMOVED_IOS_BANK_SCHEMES.has(String(row[1] || '').toLowerCase());
+    });
+
+    function mergeSchemeRows() {
+      var seen = {};
+      var result = [];
+      Array.from(arguments).forEach(function (rows) {
+        rows.forEach(function (row) {
+          var key = String(row[1] || row[0]).toLowerCase();
+          if (seen[key]) return;
+          seen[key] = true;
+          result.push(row);
+        });
+      });
+      return result;
+    }
+
+    function renderPlatformSchemeGrids() {
+      renderSchemeButtons('androidBankGrid', ANDROID_ALL_BANK_SCHEMES, 'appFallback');
+      renderSchemeButtons('iosBankGrid', IOS_ALL_BANK_SCHEMES, 'appFallbackIos');
+      renderSchemeButtons('iosSystemGrid', IOS_SYSTEM_SCHEMES, 'appFallbackIos');
+    }
+
+    function renderSchemeButtons(containerId, schemes, statusId) {
+      var container = document.getElementById(containerId);
+      if (!container || container.dataset.rendered) return;
+      schemes.forEach(function (item) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.geo = 'all';
+        button.dataset.category = 'banks';
+        button.dataset.searchText = cleanText(item.join(' ')).toLowerCase();
+        button.dataset.clickId = 'scheme:' + containerId + ':' + item[1];
+        button.textContent = item[0] + ' - ' + item[1];
+        button.onclick = function () { openAppWithFallback(item[0], item[1], item[2], statusId); };
+        container.appendChild(button);
+      });
+      container.dataset.rendered = '1';
+    }
+
+    function loadRunState() {
+      try {
+        return JSON.parse(localStorage.getItem(RUN_KEY)) || { marks: {}, attempts: [], ui: {}, collapsed: {}, actual: {}, clicks: {}, probes: {}, auto: {} };
+      } catch (err) {
+        return { marks: {}, attempts: [], ui: {}, collapsed: {}, actual: {}, clicks: {}, probes: {}, auto: {} };
+      }
+    }
+
+    function saveRunState() {
+      try { localStorage.setItem(RUN_KEY, JSON.stringify(runState)); } catch (err) {}
+    }
+
+    function cleanText(text) {
+      return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    }
+
+    function elementRunId(el, prefix) {
+      if (!el.dataset.runId) {
+        var title = cleanText((el.querySelector('h2,h3') || el).textContent || el.id || prefix);
+        el.dataset.runId = prefix + ':' + title.toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/gi, '-').replace(/^-|-$/g, '');
+      }
+      return el.dataset.runId;
+    }
+
+    function prepareCaseBodies() {
+      Array.from(document.querySelectorAll('.case')).forEach(function (caseEl) {
+        if (Array.from(caseEl.children).some(function (child) { return child.classList.contains('case-body'); })) return;
+        var firstTitle = directChild(caseEl, 'H3');
+        if (!firstTitle) return;
+        var body = document.createElement('div');
+        body.className = 'case-body';
+        var node = firstTitle.nextSibling;
+        while (node) {
+          var next = node.nextSibling;
+          body.appendChild(node);
+          node = next;
+        }
+        caseEl.appendChild(body);
+      });
+    }
+
+    function assignCaseCodes() {
+      Array.from(document.querySelectorAll('section')).forEach(function (section) {
+        var h2 = directChild(section, 'H2');
+        if (!h2) return;
+        var suiteMatch = cleanText(h2.textContent).match(/^([0-9]+[a-z]?)/i);
+        var suiteCode = suiteMatch ? suiteMatch[1].toLowerCase() : '';
+        if (!suiteCode) return;
+        var caseIndex = 0;
+        Array.from(section.querySelectorAll('.case')).forEach(function (caseEl) {
+          var h3 = directChild(caseEl, 'H3');
+          if (!h3) return;
+          caseIndex += 1;
+          var code = suiteCode + '.' + indexToLetters(caseIndex);
+          caseEl.dataset.caseCode = code;
+          if (!h3.querySelector('.case-code')) {
+            var badge = document.createElement('span');
+            badge.className = 'case-code';
+            badge.textContent = code;
+            h3.insertBefore(badge, h3.firstChild);
+          }
+        });
+      });
+    }
+
+    function indexToLetters(index) {
+      var result = '';
+      while (index > 0) {
+        index -= 1;
+        result = String.fromCharCode(97 + (index % 26)) + result;
+        index = Math.floor(index / 26);
+      }
+      return result;
+    }
+
+    function classifyCases() {
+      Array.from(document.querySelectorAll('section')).forEach(function (section) {
+        var sectionId = section.id || '';
+        var category = categoryForSection(sectionId);
+        section.dataset.category = category;
+        Array.from(section.querySelectorAll('.case')).forEach(function (caseEl) {
+          caseEl.dataset.category = categoryForCase(caseEl, category);
+          caseEl.dataset.geo = geoForCase(caseEl);
+          caseEl.dataset.searchText = cleanText((caseEl.dataset.caseCode || '') + ' ' + caseEl.textContent).toLowerCase();
+        });
+      });
+    }
+
+    function categoryForSection(sectionId) {
+      if (sectionId === 'payments') return 'payments';
+      if (sectionId === 'slots' || sectionId === 'casino') return 'slots';
+      if (sectionId === 'apps' || sectionId === 'ios-apps') return 'banks';
+      if (sectionId === 'media') return 'media';
+      if (sectionId === 'security' || sectionId === 'http-cleartext') return 'security';
+      return 'core';
+    }
+
+    function categoryForCase(caseEl, fallback) {
+      var text = cleanText(caseEl.textContent).toLowerCase();
+      if (/bank|scheme|market|app store|intent|skrill|google pay|wallet|regional/.test(text)) return 'banks';
+      if (/3ds|payment|post form|receipt|clipboard|crypto|universal link|external app|samesite/.test(text)) return 'payments';
+      if (/slot|game|canvas|webgl|audio unlock|bridge|animation/.test(text)) return 'slots';
+      if (/camera|microphone|upload|video|audio/.test(text)) return 'media';
+      if (/tls|mixed|csp|http без ssl|cleartext|ats|badssl/.test(text)) return 'security';
+      return fallback || 'core';
+    }
+
+    function geoForCase(caseEl) {
+      var text = cleanText(caseEl.textContent).toLowerCase();
+      if (/\bca\b|canada|rbc|bmo|cibc|scotia|td canada|conexus|tangerine|simplii|desjardins|koho/.test(text)) return 'ca';
+      if (/\bau\b|australia|commbank|westpac|bankwest|macquarie|suncorp|ubank/.test(text)) return 'au';
+      if (/\buk\b|barclays|lloyds|halifax|hsbc|natwest|nationwide|santander uk|starling|monzo/.test(text)) return 'uk';
+      if (/\beu\b|eea|rabobank|abn|asn|sns|regiobank|triodos|n26|bunq|bbva|caixabank|deutsche|commerzbank/.test(text)) return 'eu';
+      return 'all';
+    }
+
+    function injectRunControls() {
+      Array.from(document.querySelectorAll('section')).forEach(function (section) {
+        var h2 = directChild(section, 'H2');
+        if (h2) wrapTitleWithControls(section, h2, 'suite');
+      });
+      Array.from(document.querySelectorAll('.case')).forEach(function (caseEl) {
+        var h3 = directChild(caseEl, 'H3');
+        if (h3) wrapTitleWithControls(caseEl, h3, 'case');
+      });
+      applyAllMarks();
+    }
+
+    function directChild(parent, tagName) {
+      return Array.from(parent.children).find(function (child) {
+        return child.tagName === tagName;
+      });
+    }
+
+    function wrapTitleWithControls(owner, title, prefix) {
+      if (title.parentElement && title.parentElement.classList.contains('title-row')) return;
+      var id = elementRunId(owner, prefix);
+      var row = document.createElement('div');
+      row.className = 'title-row';
+      title.parentNode.insertBefore(row, title);
+      row.appendChild(title);
+      var tools = document.createElement('div');
+      tools.className = 'mark-tools';
+      tools.innerHTML =
+        (prefix === 'case' ? '<button class="mark-toggle" type="button" title="Згорнути/розгорнути">▾</button>' : '') +
+        '<button class="mark-info" type="button" title="Деталі відтворення">i</button>' +
+        (prefix === 'case' ? '<button class="mark-bug" type="button" title="Bug report">Bug</button>' : '') +
+        '<button class="mark-pass" type="button" title="Позначити passed">✓</button>' +
+        '<button class="mark-fail" type="button" title="Позначити failed">X</button>' +
+        '<button class="mark-clear" type="button" title="Очистити">-</button>';
+      Array.from(tools.children).forEach(function (button) {
+        if (button.classList.contains('mark-toggle')) button.onclick = function () { toggleCaseCollapsed(owner); };
+        if (button.classList.contains('mark-info')) button.onclick = function () { showInfoFor(owner); };
+        if (button.classList.contains('mark-bug')) button.onclick = function () { showBugReportFor(owner); };
+        if (button.classList.contains('mark-pass')) button.onclick = function () { setMark(id, 'pass'); };
+        if (button.classList.contains('mark-fail')) button.onclick = function () { setMark(id, 'fail'); };
+        if (button.classList.contains('mark-clear')) button.onclick = function () { setMark(id, ''); };
+      });
+      row.appendChild(tools);
+    }
+
+    function setMark(id, status) {
+      if (status) runState.marks[id] = status;
+      else delete runState.marks[id];
+      saveRunState();
+      applyAllMarks();
+      applyActionClicks();
+      applyCaseFilter();
+      applyAdvancedFilters();
+      updateRunStats();
+    }
+
+    function applyAllMarks() {
+      Array.from(document.querySelectorAll('section, .case')).forEach(function (el) {
+        var id = el.dataset.runId;
+        var status = id ? runState.marks[id] : '';
+        if (status) el.dataset.runStatus = status;
+        else delete el.dataset.runStatus;
+      });
+    }
+
+    function setAutoResult(caseEl, status, reason) {
+      if (!caseEl) return;
+      runState.auto = runState.auto || {};
+      var id = elementRunId(caseEl, 'case');
+      var previous = runState.auto[id];
+      if (previous && previous.status === 'risk' && status !== 'risk') return;
+      runState.auto[id] = {
+        status: status,
+        reason: reason || '',
+        time: new Date().toLocaleTimeString()
+      };
+      saveRunState();
+      applyAutoResult(caseEl);
+      updateRunStats();
+    }
+
+    function applyAutoResults() {
+      Array.from(document.querySelectorAll('.case')).forEach(applyAutoResult);
+    }
+
+    function applyAutoResult(caseEl) {
+      var id = elementRunId(caseEl, 'case');
+      var auto = runState.auto && runState.auto[id];
+      var title = directChild(caseEl, 'H3') || caseEl.querySelector('h3');
+      if (!title) return;
+      var badge = title.querySelector('.auto-badge');
+      if (auto && !badge) {
+        badge = document.createElement('span');
+        badge.className = 'auto-badge';
+        title.appendChild(badge);
+      }
+      if (!badge) return;
+      if (!auto) {
+        badge.remove();
+        return;
+      }
+      var labels = { ok: 'auto ok', risk: 'auto risk', manual: 'manual check' };
+      badge.className = 'auto-badge auto-' + (auto.status === 'risk' ? 'risk' : auto.status === 'ok' ? 'ok' : 'manual');
+      badge.textContent = labels[auto.status] || auto.status;
+      badge.title = (auto.reason || '') + (auto.time ? ' / ' + auto.time : '');
+    }
+
+    function isTrackableAction(el) {
+      if (el.closest('header, .mark-tools, .filter-tools, .platform-tabs, .bottom-actions, .modal-backdrop')) return false;
+      if (el.classList.contains('scroll-top')) return false;
+      if (el.matches('select, textarea')) return false;
+      return el.matches('button, a.test-link, label.file-label, input[type="submit"], input[type="file"]');
+    }
+
+    function actionClickId(el) {
+      if (el.dataset.clickId) return el.dataset.clickId;
+      var href = el.getAttribute('href') || el.getAttribute('action') || '';
+      var onclick = el.getAttribute('onclick') || '';
+      var caseEl = el.closest('.case, section');
+      var scope = caseEl ? elementRunId(caseEl, caseEl.classList.contains('case') ? 'case' : 'suite') : 'page';
+      var label = cleanText(el.dataset.originalLabel || el.textContent || el.value || el.placeholder || el.tagName);
+      var raw = [scope, el.tagName.toLowerCase(), href, onclick, label].join('|');
+      el.dataset.clickId = 'action:' + raw.toLowerCase().replace(/[^a-z0-9а-яіїєґ:/.?=&%-]+/gi, '-').slice(0, 180);
+      return el.dataset.clickId;
+    }
+
+    function recordActionClick(el) {
+      runState.clicks = runState.clicks || {};
+      var id = actionClickId(el);
+      var previous = runState.clicks[id] || {};
+      runState.clicks[id] = {
+        count: (previous.count || 0) + 1,
+        last: new Date().toLocaleTimeString(),
+        label: cleanText(el.dataset.originalLabel || el.textContent || el.value || el.placeholder || el.tagName)
+      };
+      saveRunState();
+      applyActionClick(el);
+      updateRunStats();
+    }
+
+    function applyActionClicks() {
+      Array.from(document.querySelectorAll('button, a.test-link, label.file-label, input[type="submit"], input[type="file"]')).forEach(function (el) {
+        if (isTrackableAction(el)) applyActionClick(el);
+      });
+    }
+
+    function applyActionClick(el) {
+      if (!isTrackableAction(el)) return;
+      var id = actionClickId(el);
+      var click = runState.clicks && runState.clicks[id];
+      el.classList.toggle('was-clicked', !!click);
+      if (!el.dataset.originalLabel) {
+        el.dataset.originalLabel = cleanText(el.textContent || el.value || el.placeholder || el.tagName);
+      }
+      var badge = el.querySelector ? el.querySelector('.click-badge') : null;
+      if (click && !badge && el.tagName !== 'INPUT') {
+        badge = document.createElement('span');
+        badge.className = 'click-badge';
+        el.appendChild(badge);
+      }
+      if (badge) {
+        if (click) badge.textContent = 'натиснуто' + (click.count > 1 ? ' x' + click.count : '');
+        else badge.remove();
+      }
+      applyProbeBadge(el);
+      if (el.tagName === 'INPUT' && click) el.title = 'Натиснуто: ' + click.last;
+    }
+
+    function setProbeResult(el, status, reason) {
+      if (!el || !isTrackableAction(el)) return;
+      runState.probes = runState.probes || {};
+      runState.probes[actionClickId(el)] = {
+        status: status,
+        reason: reason || '',
+        time: new Date().toLocaleTimeString()
+      };
+      saveRunState();
+      applyProbeBadge(el);
+      updateRunStats();
+    }
+
+    function applyProbeBadge(el) {
+      if (!el || el.tagName === 'INPUT') return;
+      var id = actionClickId(el);
+      var probe = runState.probes && runState.probes[id];
+      var badge = el.querySelector('.probe-badge');
+      if (probe && !badge) {
+        badge = document.createElement('span');
+        badge.className = 'probe-badge';
+        el.appendChild(badge);
+      }
+      if (!badge) return;
+      if (!probe) {
+        badge.remove();
+        return;
+      }
+      badge.className = 'probe-badge ' + probe.status;
+      var labels = {
+        'checking': 'checking',
+        'likely-opened': 'likely opened',
+        'no-signal': 'no signal',
+        'returned': 'returned'
+      };
+      badge.textContent = labels[probe.status] || probe.status;
+      badge.title = (probe.reason || '') + (probe.time ? ' / ' + probe.time : '');
+    }
+
+    function markPendingAppProbe(status, reason) {
+      if (!pendingAppProbe || pendingAppProbe.done) return;
+      if (status === 'returned' && pendingAppProbe.status !== 'likely-opened') return;
+      pendingAppProbe.status = status;
+      if (status === 'likely-opened' || status === 'returned') pendingAppProbe.done = status === 'returned';
+      setProbeResult(pendingAppProbe.el, status, reason);
+      logAttempt(pendingAppProbe.name + ': probe ' + status + ' (' + reason + ')');
+    }
+
+    function caseStatus(caseEl) {
+      var id = elementRunId(caseEl, 'case');
+      return runState.marks[id] || '';
+    }
+
+    function setCaseFilter(filter) {
+      runState.ui = runState.ui || {};
+      runState.ui.filter = filter;
+      saveRunState();
+      applyCaseFilter();
+    }
+
+    function applyCaseFilter() {
+      var filter = (runState.ui && runState.ui.filter) || 'all';
+      Array.from(document.querySelectorAll('.filter-tools button')).forEach(function (button) {
+        button.classList.toggle('active', button.dataset.filter === filter);
+      });
+      Array.from(document.querySelectorAll('.case')).forEach(function (caseEl) {
+        var status = caseStatus(caseEl);
+        var hide =
+          (filter === 'open' && status) ||
+          (filter === 'pass' && status !== 'pass') ||
+          (filter === 'fail' && status !== 'fail');
+        caseEl.classList.toggle('hidden-by-filter', hide);
+      });
+      applyAdvancedFilters();
+    }
+
+    function setGeoFilter(value) {
+      runState.ui = runState.ui || {};
+      runState.ui.geo = value;
+      saveRunState();
+      applyAdvancedFilters();
+    }
+
+    function setCategoryFilter(value) {
+      runState.ui = runState.ui || {};
+      runState.ui.category = value;
+      saveRunState();
+      applyAdvancedFilters();
+    }
+
+    function setSearchFilter(value) {
+      runState.ui = runState.ui || {};
+      runState.ui.search = value;
+      saveRunState();
+      applyAdvancedFilters();
+    }
+
+    function applyAdvancedFilters() {
+      var geo = (runState.ui && runState.ui.geo) || 'all';
+      var category = (runState.ui && runState.ui.category) || 'all';
+      var search = ((runState.ui && runState.ui.search) || '').toLowerCase().trim();
+      var geoEl = document.getElementById('geoFilter');
+      var categoryEl = document.getElementById('categoryFilter');
+      var searchEl = document.getElementById('caseSearch');
+      if (geoEl) geoEl.value = geo;
+      if (categoryEl) categoryEl.value = category;
+      if (searchEl && searchEl.value !== search) searchEl.value = search;
+
+      Array.from(document.querySelectorAll('.case')).forEach(function (caseEl) {
+        var caseGeo = caseEl.dataset.geo || 'all';
+        var caseCategory = caseEl.dataset.category || 'core';
+        var text = caseEl.dataset.searchText || cleanText(caseEl.textContent).toLowerCase();
+        var geoOk = geo === 'all' || caseGeo === 'all' || caseGeo === geo || text.indexOf(geo) !== -1;
+        var categoryOk = category === 'all' || caseCategory === category;
+        var searchOk = !search || text.indexOf(search) !== -1;
+        caseEl.classList.toggle('filtered-out', !(geoOk && categoryOk && searchOk));
+      });
+
+      Array.from(document.querySelectorAll('.scheme-grid button')).forEach(function (button) {
+        var buttonGeo = button.dataset.geo || 'all';
+        var buttonCategory = button.dataset.category || 'banks';
+        var text = button.dataset.searchText || cleanText(button.textContent).toLowerCase();
+        var geoOk = geo === 'all' || buttonGeo === 'all' || buttonGeo === geo;
+        var categoryOk = category === 'all' || buttonCategory === category;
+        var searchOk = !search || text.indexOf(search) !== -1;
+        button.classList.toggle('filtered-out', !(geoOk && categoryOk && searchOk));
+      });
+    }
+
+    function jumpToSearchMatch() {
+      var searchEl = document.getElementById('caseSearch');
+      var query = (searchEl && searchEl.value || '').toLowerCase().trim();
+      if (!query) return;
+      applyCaseFilter();
+      applyAdvancedFilters();
+      var cases = Array.from(document.querySelectorAll('.case')).filter(function (caseEl) {
+        if (caseEl.closest('.platform-hidden')) return false;
+        if (caseEl.classList.contains('hidden-by-filter') || caseEl.classList.contains('filtered-out')) return false;
+        var code = (caseEl.dataset.caseCode || '').toLowerCase();
+        var text = caseEl.dataset.searchText || cleanText(caseEl.textContent).toLowerCase();
+        return code === query || code.indexOf(query) === 0 || text.indexOf(query) !== -1;
+      });
+      var target = cases[0];
+      if (!target) {
+        setStatus('runStats', 'No visible case found for: ' + query + '\nTip: switch platform tab/filter or use a broader search.', 'warn');
+        location.href = '#run-summary';
+        return;
+      }
+      target.classList.remove('collapsed');
+      runState.collapsed = runState.collapsed || {};
+      runState.collapsed[elementRunId(target, 'case')] = false;
+      saveRunState();
+      applyCollapsedState();
+      target.scrollIntoView({ block: 'start' });
+      logAttempt('jumped to case: ' + (target.dataset.caseCode || caseTitle(target)));
+    }
+
+    function applyCaseHash() {
+      var match = String(location.hash || '').match(/case=([^&]+)/);
+      if (!match) return;
+      var query = decodeURIComponent(match[1]).toLowerCase().replace(/^case:/, '').replace(/[^0-9a-z.]/g, '');
+      var compactQuery = query.replace(/\./g, '');
+      var target = Array.from(document.querySelectorAll('.case')).find(function (caseEl) {
+        var code = (caseEl.dataset.caseCode || '').toLowerCase();
+        return code === query || code.replace(/\./g, '') === compactQuery;
+      });
+      if (!target) return;
+      var section = target.closest('section[data-platform]');
+      if (section && section.dataset.platform && section.dataset.platform !== 'common') {
+        setPlatform(section.dataset.platform);
+      }
+      target.classList.remove('collapsed');
+      runState.collapsed = runState.collapsed || {};
+      runState.collapsed[elementRunId(target, 'case')] = false;
+      saveRunState();
+      applyCollapsedState();
+      setTimeout(function () {
+        target.scrollIntoView({ block: 'start' });
+      }, 50);
+    }
+
+    function setPlatform(platform) {
+      runState.ui = runState.ui || {};
+      runState.ui.platform = platform;
+      saveRunState();
+      applyPlatformFilter();
+      applyCaseFilter();
+      updateRunStats();
+    }
+
+    function applyPlatformFilter() {
+      var platform = (runState.ui && runState.ui.platform) || 'common';
+      Array.from(document.querySelectorAll('.platform-tabs button')).forEach(function (button) {
+        button.classList.toggle('active', button.dataset.platformTab === platform);
+      });
+      Array.from(document.querySelectorAll('section[data-platform]')).forEach(function (section) {
+        var sectionPlatform = section.dataset.platform || 'common';
+        var visible = sectionPlatform === 'common' || sectionPlatform === platform;
+        section.classList.toggle('platform-hidden', !visible);
+      });
+      Array.from(document.querySelectorAll('.case[data-platform], [data-platform-item]')).forEach(function (item) {
+        var itemPlatform = item.dataset.platform || item.dataset.platformItem || 'common';
+        var visible = itemPlatform === 'common' || itemPlatform === platform;
+        item.classList.toggle('platform-hidden', !visible);
+      });
+    }
+
+    function toggleCompactMode() {
+      runState.ui = runState.ui || {};
+      runState.ui.compact = !runState.ui.compact;
+      runState.collapsed = runState.collapsed || {};
+      Array.from(document.querySelectorAll('.case')).forEach(function (caseEl) {
+        runState.collapsed[elementRunId(caseEl, 'case')] = runState.ui.compact;
+      });
+      saveRunState();
+      applyCollapsedState();
+    }
+
+    function toggleCaseCollapsed(caseEl) {
+      var id = elementRunId(caseEl, 'case');
+      runState.collapsed = runState.collapsed || {};
+      runState.collapsed[id] = !caseEl.classList.contains('collapsed');
+      saveRunState();
+      applyCollapsedState();
+    }
+
+    function applyCollapsedState() {
+      Array.from(document.querySelectorAll('.case')).forEach(function (caseEl) {
+        var id = elementRunId(caseEl, 'case');
+        var collapsed = runState.collapsed && runState.collapsed[id];
+        caseEl.classList.toggle('collapsed', !!collapsed);
+        var toggle = caseEl.querySelector('.mark-toggle');
+        if (toggle) toggle.textContent = collapsed ? '▸' : '▾';
+      });
+    }
+
+    function showInfoFor(owner) {
+      var titleEl = owner.querySelector('h2,h3');
+      var title = cleanText(titleEl ? titleEl.textContent : 'Case info');
+      var explains = Array.from(owner.querySelectorAll('.explain')).map(function (el) {
+        return cleanText(el.textContent);
+      });
+      var controls = Array.from(owner.querySelectorAll('button, a.test-link, input[type="submit"], input[type="file"]')).filter(isTrackableAction).map(function (el) {
+        return cleanText(el.textContent || el.value || el.placeholder || el.type || el.tagName);
+      }).filter(Boolean);
+      var status = owner.classList.contains('case') ? (caseStatus(owner) || 'open') : 'suite';
+      var body =
+        'Status: ' + status +
+        '\n\nЯк відтворити:\n' +
+        (controls.length ? controls.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') : 'Відкрий кейси всередині цього сʼюта по черзі.') +
+        '\n\nЩо очікувати / коли баг:\n' +
+        (explains.length ? explains.join('\n\n') : 'Очікування описані в дочірніх кейсах.') +
+        '\n\nПорада: після перевірки постав ✓ або X біля кейса. Автожурнал знизу запамʼятає кліки, але ручна відмітка головна.';
+      document.getElementById('infoTitle').textContent = title;
+      document.getElementById('infoBody').textContent = body;
+      document.getElementById('infoModal').style.display = 'flex';
+    }
+
+    function hideInfoModal() {
+      document.getElementById('infoModal').style.display = 'none';
+    }
+
+    var activeBugCase = null;
+
+    function showBugReportFor(caseEl) {
+      activeBugCase = caseEl;
+      setMark(elementRunId(caseEl, 'case'), 'fail');
+      var title = caseTitle(caseEl);
+      document.getElementById('bugTitle').textContent = 'Bug report: ' + title;
+      document.getElementById('bugActual').value = runState.actual && runState.actual[elementRunId(caseEl, 'case')] || '';
+      refreshBugReport();
+      document.getElementById('bugModal').style.display = 'flex';
+    }
+
+    function hideBugModal() {
+      document.getElementById('bugModal').style.display = 'none';
+    }
+
+    function openBugForVisibleCase() {
+      var caseEl = visibleCase();
+      if (caseEl) showBugReportFor(caseEl);
+    }
+
+    function refreshBugReport() {
+      if (!activeBugCase) return;
+      var id = elementRunId(activeBugCase, 'case');
+      runState.actual = runState.actual || {};
+      runState.actual[id] = document.getElementById('bugActual').value;
+      saveRunState();
+      document.getElementById('bugReportText').value = buildBugReport(activeBugCase);
+    }
+
+    async function copyBugReport() {
+      refreshBugReport();
+      var text = document.getElementById('bugReportText').value;
+      try {
+        await navigator.clipboard.writeText(text);
+        logAttempt('bug report copied: ' + caseTitle(activeBugCase));
+      } catch (err) {
+        alert('Copy failed: ' + err.name + '\n' + text);
+      }
+    }
+
+    function buildBugReport(caseEl) {
+      var title = caseTitle(caseEl);
+      var id = elementRunId(caseEl, 'case');
+      var expected = Array.from(caseEl.querySelectorAll('.explain')).map(function (el) {
+        return cleanText(el.textContent);
+      }).join('\n\n') || 'See case expectation in test runner.';
+      var caseCode = caseEl.dataset.caseCode || id;
+      var caseLink = caseDeepLink(caseEl);
+      var actionSteps = Array.from(caseEl.querySelectorAll('button, a.test-link, input[type="submit"], input[type="file"]')).filter(isTrackableAction).map(function (el, index) {
+        return (index + 2) + '. Tap: ' + cleanText(el.dataset.originalLabel || el.textContent || el.value || el.placeholder || el.type || el.tagName);
+      });
+      var steps = ['1. Open case ' + caseCode + ': ' + caseLink].concat(actionSteps).join('\n');
+      var actual = document.getElementById('bugActual').value || '[fill actual result]';
+      var severity = document.getElementById('bugSeverity').value;
+      var screenshot = document.getElementById('bugScreenshot').value;
+      var summary = actual === '[fill actual result]' ? title : actual;
+      return [
+        '[Manual] WebView issue: ' + cleanText(summary),
+        '',
+        'Severity: ' + severity,
+        'Screenshot/video attached: ' + screenshot,
+        '',
+        'Case code: ' + caseCode,
+        'Case link: ' + caseLink,
+        'Case: ' + title,
+        'Context:',
+        '- Platform tab: ' + ((runState.ui && runState.ui.platform) || 'common'),
+        '- Geo filter: ' + ((runState.ui && runState.ui.geo) || 'all'),
+        '- Category filter: ' + ((runState.ui && runState.ui.category) || 'all'),
+        '',
+        'Preconditions:',
+        '- Open the test page inside the tested WebView app.',
+        '- Open the case: ' + title + '.',
+        '',
+        'Steps to reproduce:',
+        steps,
+        '',
+        'Expected result:',
+        expected,
+        '',
+        'Actual result:',
+        actual,
+        '',
+        'Case id: ' + id
+      ].join('\n');
+    }
+
+    function caseDeepLink(caseEl) {
+      var code = caseEl.dataset.caseCode || elementRunId(caseEl, 'case');
+      return 'webview_qa_release_candidate.html#case=' + encodeURIComponent(code);
+    }
+
+    function caseTitle(caseEl) {
+      var titleEl = caseEl && caseEl.querySelector('h3,h2');
+      return cleanText(titleEl ? titleEl.textContent : 'Unknown case');
+    }
+
+    function markNearestCase(el, status) {
+      var caseEl = el && el.closest ? el.closest('.case') : null;
+      if (!caseEl) return;
+      setMark(elementRunId(caseEl, 'case'), status);
+    }
+
+    function visibleCase() {
+      var middle = window.innerHeight / 2;
+      var best = null;
+      var bestDistance = Infinity;
+      Array.from(document.querySelectorAll('.case:not(.hidden-by-filter)')).forEach(function (caseEl) {
+        if (caseEl.closest('.platform-hidden')) return;
+        var rect = caseEl.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+        var distance = Math.abs((rect.top + rect.bottom) / 2 - middle);
+        if (distance < bestDistance) {
+          best = caseEl;
+          bestDistance = distance;
+        }
+      });
+      return best;
+    }
+
+    function markVisibleCase(status) {
+      var caseEl = visibleCase();
+      if (!caseEl) return;
+      setMark(elementRunId(caseEl, 'case'), status);
+    }
+
+    function scrollToNextCase(filter) {
+      var currentY = window.scrollY;
+      var cases = Array.from(document.querySelectorAll('.case')).filter(function (caseEl) {
+        if (caseEl.closest('.platform-hidden')) return false;
+        if (caseEl.classList.contains('hidden-by-filter')) return false;
+        if (filter === 'open' && caseStatus(caseEl)) return false;
+        return caseEl.getBoundingClientRect().top + window.scrollY > currentY + 24;
+      });
+      var target = cases[0] || Array.from(document.querySelectorAll('.case')).find(function (caseEl) {
+        if (caseEl.closest('.platform-hidden')) return false;
+        return filter !== 'open' || !caseStatus(caseEl);
+      });
+      if (target) {
+        target.classList.remove('collapsed');
+        runState.collapsed = runState.collapsed || {};
+        runState.collapsed[elementRunId(target, 'case')] = false;
+        saveRunState();
+        applyCollapsedState();
+        target.scrollIntoView({ block: 'start' });
+      }
+    }
+
+    function logAttempt(text) {
+      runState.attempts = runState.attempts || [];
+      runState.attempts.unshift({
+        time: new Date().toLocaleTimeString(),
+        text: cleanText(text)
+      });
+      runState.attempts = runState.attempts.slice(0, 80);
+      saveRunState();
+      updateRunStats();
+    }
+
+    function updateRunStats() {
+      var markValues = Object.values(runState.marks || {});
+      var passed = markValues.filter(function (v) { return v === 'pass'; }).length;
+      var failed = markValues.filter(function (v) { return v === 'fail'; }).length;
+      var totalCases = document.querySelectorAll('.case').length;
+      var totalSuites = document.querySelectorAll('section').length;
+      var marked = passed + failed;
+      var attempts = (runState.attempts || []).length;
+      var clickedActions = Object.keys(runState.clicks || {}).length;
+      var probeValues = Object.values(runState.probes || {});
+      var likelyOpened = probeValues.filter(function (probe) { return probe.status === 'likely-opened' || probe.status === 'returned'; }).length;
+      var noSignal = probeValues.filter(function (probe) { return probe.status === 'no-signal'; }).length;
+      var autoValues = Object.values(runState.auto || {});
+      var autoOk = autoValues.filter(function (item) { return item.status === 'ok'; }).length;
+      var autoRisk = autoValues.filter(function (item) { return item.status === 'risk'; }).length;
+      var autoManual = autoValues.filter(function (item) { return item.status === 'manual'; }).length;
+      var text =
+        'Suites: ' + totalSuites +
+        '\nCases: ' + totalCases +
+        '\nPassed: ' + passed +
+        '\nFailed: ' + failed +
+        '\nUnmarked: ' + Math.max(0, totalCases + totalSuites - marked) +
+        '\nAuto checks: ok ' + autoOk + ', risk ' + autoRisk + ', manual ' + autoManual +
+        '\nUnique buttons/links clicked: ' + clickedActions +
+        '\nApp scheme probes: likely opened ' + likelyOpened + ', no signal ' + noSignal +
+        '\nAttempts/clicks remembered: ' + attempts +
+        '\nLast: ' + (runState.attempts && runState.attempts[0] ? runState.attempts[0].time + ' - ' + runState.attempts[0].text : 'none');
+      var statsEl = document.getElementById('runStats');
+      if (statsEl) statsEl.textContent = text;
+      var logEl = document.getElementById('attemptLog');
+      if (logEl) {
+        logEl.textContent = (runState.attempts || []).map(function (item) {
+          return item.time + ' - ' + item.text;
+        }).join('\n') || 'No attempts yet.';
+      }
+      var chip = document.getElementById('runChip');
+      if (!chip) {
+        chip = document.createElement('div');
+        chip.id = 'runChip';
+        chip.className = 'run-chip';
+        chip.onclick = function () { location.href = '#run-summary'; };
+        document.body.appendChild(chip);
+      }
+      chip.textContent = '✓ ' + passed + ' / X ' + failed + ' / app ' + likelyOpened + '/' + noSignal;
+    }
+
+    function resetRun() {
+      if (!confirm('Скинути всі ✓/X та журнал кліків?')) return;
+      runState = { marks: {}, attempts: [], ui: runState.ui || {}, collapsed: {}, actual: {}, clicks: {}, probes: {}, auto: {} };
+      saveRunState();
+      applyAllMarks();
+      applyActionClicks();
+      applyAutoResults();
+      applyCaseFilter();
+      applyAdvancedFilters();
+      updateRunStats();
+    }
+
+    async function copyRunSummary() {
+      var summary = document.getElementById('runStats').textContent + '\n\n' + document.getElementById('attemptLog').textContent;
+      try {
+        await navigator.clipboard.writeText(summary);
+        logAttempt('run summary copied');
+      } catch (err) {
+        setStatus('runStats', summary + '\n\nCopy failed: ' + err.name, 'warn');
+      }
+    }
+
+    function toggleTocVisibility() {
+      document.body.classList.toggle('toc-hidden');
+      runState.ui = runState.ui || {};
+      runState.ui.tocHidden = document.body.classList.contains('toc-hidden');
+      saveRunState();
+    }
+
+    function restoreUiMode() {
+      if (runState.ui && runState.ui.tocHidden) document.body.classList.add('toc-hidden');
+      applyPlatformFilter();
+      applyCaseFilter();
+      applyAdvancedFilters();
+    }
+
+    function updateSafeViewportStatus() {
+      var vv = window.visualViewport;
+      var text =
+        'innerWidth=' + window.innerWidth +
+        ', innerHeight=' + window.innerHeight +
+        '\nvisualViewport=' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) + ', offsetTop=' + Math.round(vv.offsetTop) + ', offsetLeft=' + Math.round(vv.offsetLeft) : 'not available') +
+        '\nCSS viewport-fit=cover enabled. Перевіряй очима, чи маркери/CTA не під системними панелями.';
+      var el = document.getElementById('safeViewportStatus');
+      if (el) el.textContent = text;
+    }
+
+    function getViewportScaleSnapshot() {
+      var vv = window.visualViewport;
+      var stage = document.getElementById('viewportScaleStage');
+      var rect = stage ? stage.getBoundingClientRect() : { width: 0, height: 0, top: 0, bottom: 0 };
+      var grid = document.querySelector('#viewportScaleStage .viewport-casino-grid');
+      var firstTile = document.querySelector('#viewportScaleStage .viewport-slot-tile');
+      var gridStyle = grid ? getComputedStyle(grid) : null;
+      return {
+        at: new Date().toISOString(),
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        outerWidth: window.outerWidth || 0,
+        outerHeight: window.outerHeight || 0,
+        dpr: window.devicePixelRatio || 1,
+        visualWidth: vv ? Math.round(vv.width) : null,
+        visualHeight: vv ? Math.round(vv.height) : null,
+        visualScale: vv && vv.scale ? Number(vv.scale.toFixed(3)) : null,
+        visualOffsetTop: vv ? Math.round(vv.offsetTop) : null,
+        stageWidth: Math.round(rect.width),
+        stageHeight: Math.round(rect.height),
+        stageTop: Math.round(rect.top),
+        stageBottom: Math.round(rect.bottom),
+        tileWidth: firstTile ? Math.round(firstTile.getBoundingClientRect().width) : null,
+        gridColumns: gridStyle ? gridStyle.gridTemplateColumns : ''
+      };
+    }
+
+    function formatViewportScaleSnapshot(label, snap) {
+      return label +
+        '\ninner=' + snap.innerWidth + 'x' + snap.innerHeight +
+        '\nvisual=' + (snap.visualWidth ? snap.visualWidth + 'x' + snap.visualHeight : 'not available') +
+        ', scale=' + (snap.visualScale || 'n/a') +
+        ', offsetTop=' + (snap.visualOffsetTop == null ? 'n/a' : snap.visualOffsetTop) +
+        '\ndpr=' + snap.dpr +
+        ', stage=' + snap.stageWidth + 'x' + snap.stageHeight +
+        ', tileWidth=' + (snap.tileWidth || 'n/a') +
+        '\ngridColumns=' + (snap.gridColumns || 'n/a');
+    }
+
+    function saveViewportScaleBaseline() {
+      var snap = getViewportScaleSnapshot();
+      localStorage.setItem('webviewQa.viewportScaleBaseline', JSON.stringify(snap));
+      var stage = document.getElementById('viewportScaleStage');
+      if (stage) stage.classList.remove('scale-warning');
+      setStatus('viewportScaleStatus', formatViewportScaleSnapshot('Baseline saved:', snap), 'ok');
+      logAttempt('viewport scale baseline saved');
+      setAutoResult(document.getElementById('viewportScaleStage')?.closest('.case'), 'manual', 'viewport baseline saved');
+    }
+
+    function compareViewportScale() {
+      var raw = localStorage.getItem('webviewQa.viewportScaleBaseline');
+      var current = getViewportScaleSnapshot();
+      var stage = document.getElementById('viewportScaleStage');
+      if (!raw) {
+        setStatus('viewportScaleStatus', 'Baseline not found. Спочатку натисни Save baseline у нормальному стані.\n\n' + formatViewportScaleSnapshot('Current:', current), 'warn');
+        return;
+      }
+      var base = JSON.parse(raw);
+      var diffs = [
+        ['innerWidth', current.innerWidth - base.innerWidth, 2],
+        ['visualWidth', (current.visualWidth || 0) - (base.visualWidth || 0), 2],
+        ['stageWidth', current.stageWidth - base.stageWidth, 2],
+        ['tileWidth', (current.tileWidth || 0) - (base.tileWidth || 0), 2],
+        ['dpr', Number((current.dpr - base.dpr).toFixed(3)), 0.01],
+        ['visualScale', Number(((current.visualScale || 1) - (base.visualScale || 1)).toFixed(3)), 0.01]
+      ];
+      var risky = diffs.filter(function (item) { return Math.abs(item[1]) > item[2]; });
+      var text = formatViewportScaleSnapshot('Baseline:', base) +
+        '\n\n' + formatViewportScaleSnapshot('Current:', current) +
+        '\n\nDiffs:\n' + diffs.map(function (item) { return item[0] + ': ' + item[1]; }).join('\n');
+      if (risky.length) {
+        if (stage) stage.classList.add('scale-warning');
+        setStatus('viewportScaleStatus', 'RISK: viewport/layout changed without expected device/orientation change.\n' + text, 'bug');
+        setAutoResult(stage?.closest('.case'), 'risk', 'viewport/layout changed: ' + risky.map(function (i) { return i[0] + '=' + i[1]; }).join(', '));
+      } else {
+        if (stage) stage.classList.remove('scale-warning');
+        setStatus('viewportScaleStatus', 'OK: viewport/layout looks stable.\n' + text, 'ok');
+        setAutoResult(stage?.closest('.case'), 'ok', 'viewport/layout stable');
+      }
+      logAttempt('viewport scale compared');
+    }
+
+    function openViewportScalePopup() {
+      logAttempt('viewport scale popup test opened');
+      window.open('https://www.wikipedia.org/?webview_scale_popup=1', '_blank');
+      setStatus('viewportScaleStatus', 'Popup requested. Повернись назад у тест і натисни Compare current. Якщо після повернення mock casino збільшився/обрізався - це layout/scale risk.', 'warn');
+    }
+
+    function showCustomModal() {
+      document.getElementById('customModal').style.display = 'flex';
+      markNearestCase(document.getElementById('customModal'), 'pass');
+    }
+
+    function hideCustomModal() {
+      document.getElementById('customModal').style.display = 'none';
+    }
+
+    function showFallbackModal(name, storeUrl) {
+      var storeName = storeUrl.indexOf('apps.apple.com') !== -1 ? 'App Store' : 'Google Play';
+      document.getElementById('fallbackTitle').textContent = name + ': додаток не знайдено?';
+      document.getElementById('fallbackText').textContent = 'Якщо після натискання нічого не відкрилось, це очікуваний fallback UI: пояснення + лінк на встановлення.';
+      document.getElementById('fallbackInstallLink').href = storeUrl;
+      document.getElementById('fallbackInstallLink').textContent = storeName + ': встановити / знайти ' + name;
+      document.getElementById('fallbackModal').style.display = 'flex';
+    }
+
+    function hideFallbackModal() {
+      document.getElementById('fallbackModal').style.display = 'none';
+    }
+
+    function returnToTestPage() {
+      hideFallbackModal();
+      try {
+        history.back();
+      } catch (err) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function openExternalUrl(url) {
+      logAttempt('open external url: ' + url);
+      var el = document.getElementById('externalReturnStatus');
+      if (el) setStatus('externalReturnStatus', 'Opened external URL:\n' + url + '\nReturn to this app and check page state/run marks are still here.', 'warn');
+      window.location.href = url;
+    }
+
+    function setCustomAppUrl(url) {
+      var input = document.getElementById('customAppUrlInput');
+      if (!input) return;
+      input.value = url;
+      input.focus();
+      setStatus('customAppUrlStatus', url ? 'Підставлено URL:\n' + url : 'Поле очищено.', 'warn');
+    }
+
+    function openCustomAppUrl() {
+      var input = document.getElementById('customAppUrlInput');
+      var url = input ? input.value.trim() : '';
+      if (!url) {
+        setStatus('customAppUrlStatus', 'Встав URL перед відкриттям.', 'bug');
+        return;
+      }
+      setStatus('customAppUrlStatus', 'Відкриваю:\n' + url + '\nЯкщо app встановлений і схема валідна, має відкритись зовнішній застосунок.', 'warn');
+      openExternalUrl(url);
+    }
+
+    function openAppWithFallback(name, deepLink, storeUrl, statusId) {
+      logAttempt(name + ': opening deeplink ' + deepLink);
+      var probeEl = Date.now() - lastTrackableActionAt < 1200 ? lastTrackableAction : null;
+      beginAppOpenProbe(name, deepLink, probeEl);
+      setStatus(
+        statusId || 'appFallback',
+        name + ': пробую відкрити ' + deepLink + '\nЯкщо додаток не відкрився, має бути UX fallback: “банк/додаток не знайдено” + лінк на встановлення.\nFallback link: ' + storeUrl,
+        'warn'
+      );
+      setTimeout(function () {
+        window.location.href = deepLink;
+      }, 150);
+      setTimeout(function () {
+        if (!document.hidden) {
+          if (pendingAppProbe && pendingAppProbe.name === name && pendingAppProbe.status === 'checking') {
+            markPendingAppProbe('no-signal', 'page stayed visible after timeout');
+            pendingAppProbe.done = true;
+          }
+          showFallbackModal(name, storeUrl);
+        }
+      }, 1800);
+    }
+
+    function beginAppOpenProbe(name, deepLink, el) {
+      try {
+        history.pushState({ webviewQaReturn: true, appProbe: name }, '', location.href);
+      } catch (err) {}
+      if (!el) return;
+      pendingAppProbe = {
+        name: name,
+        deepLink: deepLink,
+        el: el,
+        status: 'checking',
+        started: Date.now(),
+        done: false
+      };
+      setProbeResult(el, 'checking', 'deeplink dispatched');
+    }
+
+    function testAlertDialog() {
+      try {
+        alert('Alert test: натисни OK');
+        setStatus('dialogStatus', 'OK: alert returned after user action.', 'ok');
+      } catch (err) {
+        setStatus('dialogStatus', 'FAIL alert: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    function testConfirmDialog() {
+      try {
+        var result = confirm('Confirm test?');
+        setStatus('dialogStatus', 'OK: confirm returned boolean: ' + result, typeof result === 'boolean' ? 'ok' : 'bug');
+      } catch (err) {
+        setStatus('dialogStatus', 'FAIL confirm: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    function testPromptDialog() {
+      try {
+        var result = prompt('Prompt test', 'test value');
+        setStatus('dialogStatus', 'OK: prompt returned: ' + result, result !== undefined ? 'ok' : 'bug');
+      } catch (err) {
+        setStatus('dialogStatus', 'FAIL prompt: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    function start3dsMock() {
+      var stage = document.getElementById('threeDsStage');
+      stage.textContent = '';
+      var iframe = document.createElement('iframe');
+      iframe.style.minHeight = '220px';
+      iframe.srcdoc = '<body style="background:#151525;color:white;font-family:sans-serif;padding:16px"><h2>Mock bank 3DS challenge</h2><p>Approve or fail this payment.</p><button onclick="parent.postMessage(\'3ds:success\',\'*\')">Approve payment</button><button onclick="parent.postMessage(\'3ds:fail\',\'*\')">Fail payment</button><button onclick="window.open(\'https://www.wikipedia.org/\',\'_blank\'); parent.postMessage(\'3ds:popup_opened\',\'*\')">Open bank popup</button></body>';
+      stage.appendChild(iframe);
+      setStatus('threeDsStatus', '3DS challenge iframe opened. Approve/fail inside iframe.', 'warn');
+    }
+
+    function paymentReturn(state) {
+      location.hash = 'payment-' + state;
+      setStatus('paymentReturnStatus', 'Payment return state: ' + state + '\nURL hash: ' + location.hash, state === 'success' ? 'ok' : 'warn');
+    }
+
+    function openGooglePayProvider(provider) {
+      var urls = {
+        direct: 'https://pay.google.com/about/',
+        stripe: 'https://pay.google.com/about/?provider=stripe&flow=google-pay',
+        adyen: 'https://pay.google.com/about/?provider=adyen&flow=google-pay',
+        checkout: 'https://pay.google.com/about/?provider=checkout&flow=google-pay'
+      };
+      var url = urls[provider] || urls.direct;
+      logAttempt('Google Pay provider flow: ' + provider + ' -> ' + url);
+      setStatus(
+        'googlePayStatus',
+        'Opening Google Pay provider flow:\n' + url + '\nExpected: app opens this outside embedded WebView or handles fallback without blank/endless loader.',
+        'warn'
+      );
+      openExternalUrl(url);
+    }
+
+    function checkPaymentRequestSupport() {
+      try {
+        var lines = [
+          'PaymentRequest=' + ('PaymentRequest' in window),
+          'ApplePaySession=' + ('ApplePaySession' in window),
+          'SecureContext=' + window.isSecureContext,
+          'UserAgent=' + navigator.userAgent
+        ];
+        if ('PaymentRequest' in window) {
+          lines.push('PaymentRequest constructor is exposed. Google Pay still should not be forced inside embedded WebView if provider blocks it.');
+        } else {
+          lines.push('PaymentRequest is not exposed. Google Pay provider flow must rely on external browser/fallback.');
+        }
+        setStatus('paymentRequestStatus', lines.join('\n'), 'ok');
+      } catch (err) {
+        setStatus('paymentRequestStatus', 'FAIL: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    function testPaymentSession() {
+      try {
+        localStorage.setItem('merchant_session', 'merchant-' + Date.now());
+        sessionStorage.setItem('payment_session', 'payment-session-ok');
+        document.cookie = 'merchant_cookie=ok; path=/; SameSite=Lax';
+        setStatus(
+          'paymentSessionStatus',
+          'Merchant local=' + localStorage.getItem('merchant_session') +
+          '\nPayment session=' + sessionStorage.getItem('payment_session') +
+          '\nCookie=' + document.cookie,
+          'ok'
+        );
+      } catch (err) {
+        setStatus('paymentSessionStatus', 'FAIL: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    function downloadPdfReceipt() {
+      try {
+        var pdf = '%PDF-1.3\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 144] /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 72 >>\nstream\nBT /F1 18 Tf 40 90 Td (WebView QA Payment Receipt) Tj 0 -28 Td (Amount: 50 CAD) Tj ET\nendstream\nendobj\nxref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000204 00000 n \ntrailer\n<< /Root 1 0 R /Size 5 >>\nstartxref\n326\n%%EOF';
+        var blob = new Blob([pdf], { type: 'application/pdf' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'webview-payment-receipt.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setStatus('receiptStatus', 'PDF receipt download dispatched. Check download/open UI.', 'warn');
+      } catch (err) {
+        setStatus('receiptStatus', 'FAIL: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    async function copyPaymentId() {
+      var value = 'PAY-' + Date.now() + '-CAD-50';
+      try {
+        await navigator.clipboard.writeText(value);
+        setStatus('paymentClipboardStatus', 'Copied payment id:\n' + value, 'ok');
+      } catch (err) {
+        setStatus('paymentClipboardStatus', 'FAIL copy payment id: ' + err.name + '\n' + err.message, 'warn');
+      }
+    }
+
+    async function copyCryptoAddress() {
+      var value = 'bc1qw4q7w0mockpaymentaddresswebviewqa6j2a';
+      try {
+        await navigator.clipboard.writeText(value);
+        setStatus('paymentClipboardStatus', 'Copied BTC address:\n' + value, 'ok');
+      } catch (err) {
+        setStatus('paymentClipboardStatus', 'FAIL copy crypto: ' + err.name + '\n' + err.message, 'warn');
+      }
+    }
+
+    async function copyCryptoQrAddress() {
+      var el = document.getElementById('cryptoQrAddress');
+      var value = el ? el.textContent.trim() : 'bc1qw4q7w0mockpaymentaddresswebviewqa6j2a';
+      logAttempt('tap crypto QR / copy plain address');
+      try {
+        await navigator.clipboard.writeText(value);
+        setStatus('cryptoQrStatus', 'Copied plain crypto address:\n' + value + '\n\nExpected: no wallet app opens for this action.', 'ok');
+      } catch (err) {
+        setStatus('cryptoQrStatus', 'FAIL/RISK copy QR address: ' + err.name + '\n' + err.message + '\n\nManual check: if wallet opened from plain QR tap, classify as bug.', 'warn');
+      }
+    }
+
+    async function testAudioUnlock() {
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        var ctx = new AudioCtx();
+        await ctx.resume();
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        gain.gain.value = 0.05;
+        osc.frequency.value = 440;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(function () { osc.stop(); ctx.close(); }, 240);
+        setStatus('audioStatus', 'OK: AudioContext state=' + ctx.state + '. Short beep triggered.', 'ok');
+      } catch (err) {
+        setStatus('audioStatus', 'FAIL: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    function drawCanvasTest() {
+      var canvas = document.getElementById('renderCanvas');
+      var ctx = canvas.getContext('2d');
+      if (!ctx) {
+        setStatus('renderStatus', 'FAIL: Canvas 2D unavailable.', 'bug');
+        return;
+      }
+      var gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      gradient.addColorStop(0, '#22e0a8');
+      gradient.addColorStop(1, '#70a7ff');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#080812';
+      ctx.font = '34px sans-serif';
+      ctx.fillText('Canvas OK ' + new Date().toLocaleTimeString(), 30, 120);
+      var pixel = ctx.getImageData(10, 10, 1, 1).data;
+      var hasPixels = pixel[0] || pixel[1] || pixel[2] || pixel[3];
+      setStatus('renderStatus', hasPixels ? 'OK: Canvas 2D rendered and pixel check passed.' : 'FAIL: Canvas draw ran but pixel check is empty.', hasPixels ? 'ok' : 'bug');
+    }
+
+    function drawWebglTest() {
+      var canvas = document.getElementById('renderCanvas');
+      var gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      if (!gl) {
+        setStatus('renderStatus', 'FAIL: WebGL unavailable.', 'bug');
+        return;
+      }
+      gl.clearColor(0.13, 0.88, 0.66, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      var pixels = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      var rendered = pixels[0] || pixels[1] || pixels[2] || pixels[3];
+      setStatus('renderStatus', rendered ? 'OK: WebGL context rendered frame. Pixel=' + Array.from(pixels).join(',') : 'FAIL: WebGL context exists but rendered pixel is empty.', rendered ? 'ok' : 'bug');
+    }
+
+    function startHeavyAnimation() {
+      var canvas = document.getElementById('perfCanvas');
+      var ctx = canvas.getContext('2d');
+      var start = performance.now();
+      var frames = 0;
+      function frame(now) {
+        frames += 1;
+        ctx.fillStyle = '#080812';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (var i = 0; i < 90; i += 1) {
+          var x = (Math.sin(now / 300 + i) * 0.5 + 0.5) * canvas.width;
+          var y = (Math.cos(now / 240 + i * 0.7) * 0.5 + 0.5) * canvas.height;
+          ctx.fillStyle = i % 2 ? '#22e0a8' : '#70a7ff';
+          ctx.fillRect(x, y, 12, 12);
+        }
+        var elapsed = now - start;
+        setStatus('perfStatus', 'Running: ' + Math.round(elapsed / 1000) + 's, frames=' + frames, 'warn');
+        if (elapsed < 10000) requestAnimationFrame(frame);
+        else {
+          var fps = Math.round(frames / 10);
+          setStatus('perfStatus', (fps >= 25 ? 'OK' : 'RISK') + ': 10 sec animation finished. Approx FPS=' + fps, fps >= 25 ? 'ok' : 'warn');
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    var slotMemoryStress = {
+      count: 0,
+      payloads: [],
+      storageKeys: [],
+      storageBytes: 0,
+      slotPayloadMb: 50,
+      lastHeartbeat: 0,
+      timer: null
+    };
+
+    function startSlotMemoryStress(targetCount) {
+      destroySlotMemoryStress(false);
+      var stage = document.getElementById('slotMemoryStage');
+      stage.textContent = '';
+      slotMemoryStress.lastHeartbeat = performance.now();
+      setStatus('slotMemoryStatus', 'Starting slot memory stress: opening ' + targetCount + ' slot views...', 'warn');
+      var opened = 0;
+      slotMemoryStress.timer = setInterval(function () {
+        opened += 1;
+        addSlotMemoryView();
+        if (opened >= targetCount) {
+          clearInterval(slotMemoryStress.timer);
+          slotMemoryStress.timer = null;
+          reportSlotMemoryStatus('Opened ' + targetCount + ' slot views. Тепер поклікай сторінку/скрол/додай ще слот. Якщо зʼявився білий екран або WebView не реагує - bug.');
+        }
+      }, 360);
+    }
+
+    function addSlotMemoryView() {
+      var stage = document.getElementById('slotMemoryStage');
+      if (!stage) return;
+      if (stage.textContent === 'No slot views.') stage.textContent = '';
+      Array.from(stage.querySelectorAll('.slot-memory-card')).forEach(function (card) {
+        card.classList.add('minimized');
+      });
+      slotMemoryStress.count += 1;
+      var index = slotMemoryStress.count;
+      var payload = makeSlotMemoryPayload(index, slotMemoryStress.slotPayloadMb);
+      slotMemoryStress.payloads.push(payload);
+
+      var card = document.createElement('div');
+      card.className = 'slot-memory-card';
+      card.dataset.slotIndex = String(index);
+
+      var iframe = document.createElement('iframe');
+      iframe.title = 'Slot memory view ' + index;
+      iframe.srcdoc = buildSlotMemorySrcdoc(index);
+      card.appendChild(iframe);
+      stage.insertBefore(card, stage.firstChild);
+
+      reportSlotMemoryStatus('Added slot view #' + index + ' (+' + slotMemoryStress.slotPayloadMb + ' MB). Previous slot views are minimized but still alive.');
+      if (index >= 10) setAutoResult(stage.closest('.case'), 'manual', '10+ slot views opened; check for white screen/freeze manually');
+      if (index >= 15) setStatus('slotMemoryStatus', slotMemorySummary('RISK checkpoint: 15 slot views are alive. Якщо React/iOS WebView має memory leak, баг часто проявляється тут.'), 'warn');
+    }
+
+    function buildSlotMemorySrcdoc(index) {
+      return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<style>body{margin:0;background:#070713;color:#f8f6ff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden}' +
+        '.bar{height:30px;padding:7px 10px;background:#17172a;font-weight:800}.meta{color:#b8b2d6;font-size:12px}' +
+        'canvas{display:block;width:100%;height:120px;background:#05050c}</style></head>' +
+        '<body><div class="bar">Mock slot #' + index + ' <span class="meta">alive canvas + retained payload</span></div>' +
+        '<canvas id="c" width="480" height="160"></canvas>' +
+        '<script>' +
+        'var payload=new Array(180).fill("' + ('slot-' + index + '-').padEnd(96, 'x') + '");' +
+        'var c=document.getElementById("c"),x=c.getContext("2d"),f=0;' +
+        'function draw(t){f++;x.fillStyle="#05050c";x.fillRect(0,0,c.width,c.height);for(var i=0;i<55;i++){x.fillStyle=i%2?"#22e0a8":"#70a7ff";x.fillRect((Math.sin(t/260+i)*.5+.5)*c.width,(Math.cos(t/310+i)*.5+.5)*c.height,10,10)}x.fillStyle="#f8f6ff";x.fillText("slot #' + index + ' frames "+f,18,28);requestAnimationFrame(draw)}requestAnimationFrame(draw);' +
+        '<\/script></body></html>';
+    }
+
+    function makeSlotMemoryPayload(index, mb) {
+      var bytes = mb * 1024 * 1024;
+      var payload = new Uint8Array(bytes);
+      for (var i = 0; i < payload.length; i += 4096) {
+        payload[i] = (index + i) % 255;
+      }
+      return payload;
+    }
+
+    function makeStoragePayload(index, mb) {
+      var chunk = ('slot-storage-' + index + '-').padEnd(1024, 'x');
+      return new Array(mb * 1024).fill(chunk).join('');
+    }
+
+    function fillSlotStoragePressure() {
+      var added = 0;
+      try {
+        for (var i = 0; i < 4; i += 1) {
+          var key = 'slot_memory_pressure_' + Date.now() + '_' + i;
+          var localPayload = makeStoragePayload(i, 1);
+          var sessionPayload = makeStoragePayload(i, 1);
+          localStorage.setItem(key, localPayload);
+          sessionStorage.setItem(key, sessionPayload);
+          slotMemoryStress.storageKeys.push(key);
+          slotMemoryStress.storageBytes += localPayload.length + sessionPayload.length;
+          added += 1;
+        }
+        reportSlotMemoryStatus('Storage/cache payload added: ' + added + ' chunks. Reload/back/open more slots and check whether WebView remains responsive.');
+        setAutoResult(document.getElementById('slotMemoryStage').closest('.case'), 'manual', 'storage pressure added; manual responsiveness check required');
+      } catch (err) {
+        setStatus('slotMemoryStatus', slotMemorySummary('Storage quota/error: ' + err.name + '. Це не завжди баг, але якщо після цього білий екран/freeze - bug.'), 'warn');
+      }
+    }
+
+    function destroySlotMemoryStress(showStatus) {
+      if (slotMemoryStress.timer) clearInterval(slotMemoryStress.timer);
+      slotMemoryStress.timer = null;
+      slotMemoryStress.count = 0;
+      slotMemoryStress.payloads = [];
+      slotMemoryStress.storageKeys.forEach(function (key) {
+        try {
+          localStorage.removeItem(key);
+          sessionStorage.removeItem(key);
+        } catch (err) {}
+      });
+      slotMemoryStress.storageKeys = [];
+      slotMemoryStress.storageBytes = 0;
+      var stage = document.getElementById('slotMemoryStage');
+      if (stage) stage.textContent = 'No slot views.';
+      if (showStatus !== false) setStatus('slotMemoryStatus', 'Destroyed all mock slot views and cleared test storage payload. Якщо реальний продукт після закриття слотів так не звільняється - це зона бага.', 'ok');
+    }
+
+    function reportSlotMemoryStatus(prefix) {
+      setStatus('slotMemoryStatus', slotMemorySummary(prefix), 'warn');
+      logAttempt('slot memory stress: ' + prefix);
+    }
+
+    function slotMemorySummary(prefix) {
+      var stage = document.getElementById('slotMemoryStage');
+      var live = stage ? stage.querySelectorAll('iframe').length : 0;
+      var retainedMb = Math.round(slotMemoryStress.payloads.reduce(function (sum, item) {
+        return sum + (item.byteLength || item.length || 0);
+      }, 0) / 1024 / 1024 * 10) / 10;
+      var storageMb = Math.round(slotMemoryStress.storageBytes / 1024 / 1024 * 10) / 10;
+      var browserMemory = browserMemorySummary();
+      return prefix +
+        '\nLive iframe slot views: ' + live +
+        '\nRetained slot payload total: ' + retainedMb + ' MB (~' + slotMemoryStress.slotPayloadMb + ' MB per slot)' +
+        '\nStorage/cache payload total: ' + storageMb + ' MB in ' + slotMemoryStress.storageKeys.length + ' chunks' +
+        '\nBrowser memory API: ' + browserMemory +
+        '\nManual check: scroll/click buttons/open one more slot. Білий екран, freeze або втрата touch events = bug/risk.';
+    }
+
+    function browserMemorySummary() {
+      if (typeof performance === 'undefined' || !performance.memory) return 'not available in this WebView';
+      var m = performance.memory;
+      function mb(value) { return Math.round(value / 1024 / 1024 * 10) / 10 + ' MB'; }
+      return 'used=' + mb(m.usedJSHeapSize || 0) + ', total=' + mb(m.totalJSHeapSize || 0) + ', limit=' + mb(m.jsHeapSizeLimit || 0);
+    }
+
+    function buildNestedGameIframe() {
+      var stage = document.getElementById('nestedGameStage');
+      stage.textContent = '';
+      var iframe = document.createElement('iframe');
+      iframe.style.minHeight = '180px';
+      iframe.srcdoc = '<body style="background:#111;color:white;font-family:sans-serif"><h3>Game parent iframe</h3><iframe srcdoc="<body style=\'font-family:sans-serif\'><h4>Nested game child</h4><button onclick=\'parent.parent.postMessage(&quot;nested_game:spin_clicked&quot;,&quot;*&quot;)\'>Spin</button></body>"></iframe></body>';
+      stage.appendChild(iframe);
+      setStatus('nestedGameStatus', 'Nested iframe built. Tap Spin inside child iframe.', 'warn');
+    }
+
+    function simulateGameBridge(eventName) {
+      var payload = {
+        event: eventName,
+        balance: eventName === 'balanceChanged' ? 125.5 : undefined,
+        ts: Date.now()
+      };
+      setStatus('bridgeStatus', 'Bridge event:\n' + JSON.stringify(payload, null, 2), 'ok');
+      window.postMessage('game_bridge:' + eventName, '*');
+    }
+
+    function writeGameStorage() {
+      localStorage.setItem('game_state', JSON.stringify({ balance: 125.5, round: Date.now() }));
+      sessionStorage.setItem('game_session', 'active-' + Date.now());
+      setStatus('gameStorageStatus', 'Game state written. Reload and press Read.', 'ok');
+    }
+
+    function readGameStorage() {
+      var local = localStorage.getItem('game_state');
+      var session = sessionStorage.getItem('game_session');
+      setStatus('gameStorageStatus', 'localStorage game_state=' + local + '\nsessionStorage game_session=' + session, local && session ? 'ok' : 'bug');
+    }
+
+    function pushGameHistory() {
+      history.pushState({ gameScreen: 'slot-round' }, '', '#game-round-' + Date.now());
+      setStatus('backStatus', 'Pushed fake game history state. Now use system Back or Call history.back().', 'warn');
+    }
+
+    window.addEventListener('popstate', function (event) {
+      var text = 'popstate fired. state=' + JSON.stringify(event.state) + '\nhash=' + location.hash;
+      var el = document.getElementById('backStatus');
+      if (el) setStatus('backStatus', text, 'ok');
+    });
+
+    async function testCamera() {
+      logAttempt('camera permission requested');
+      setStatus('cameraStatus', 'Requesting camera...', 'warn');
+      try {
+        var stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        document.getElementById('cameraPreview').srcObject = stream;
+        setStatus('cameraStatus', 'OK: camera stream granted.', 'ok');
+      } catch (err) {
+        setStatus('cameraStatus', cameraMicErrorText(err, 'camera'), 'bug');
+      }
+    }
+
+    async function testMicrophone() {
+      logAttempt('microphone permission requested');
+      setStatus('micStatus', 'Requesting microphone...', 'warn');
+      try {
+        var stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        setStatus('micStatus', 'OK: microphone stream granted and stopped.', 'ok');
+      } catch (err) {
+        setStatus('micStatus', cameraMicErrorText(err, 'microphone'), 'bug');
+      }
+    }
+
+    function cameraMicErrorText(err, deviceName) {
+      var hint = 'FAIL: ' + err.name + '\n' + err.message;
+      if (err.name === 'NotAllowedError' || err.name === 'SecurityError') hint += '\nHint: permission denied or WebView permission bridge is missing.';
+      if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') hint += '\nHint: no ' + deviceName + ' device available in this environment.';
+      if (err.name === 'NotReadableError' || err.name === 'TrackStartError') hint += '\nHint: device is busy or native capture failed.';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) hint += '\nHint: mediaDevices/getUserMedia is not exposed in this WebView.';
+      return hint;
+    }
+
+    function filePicked(event, id) {
+      var files = Array.from(event.target.files || []);
+      if (!files.length) {
+        setStatus(id, 'No file selected.', 'warn');
+        return;
+      }
+      logAttempt('file picked: ' + files.length);
+      var details = files.map(function (f) { return f.name + ' (' + (f.type || 'unknown') + ', ' + f.size + ' bytes)'; }).join('\n');
+      setStatus(id, 'OK picked ' + files.length + ' file(s):\n' + details, 'ok');
+    }
+
+    function setAmount(value) {
+      document.getElementById('amountInput').value = value;
+    }
+
+    function changeAmount(delta) {
+      var input = document.getElementById('amountInput');
+      var next = Math.max(0, Number(input.value || 0) + delta);
+      input.value = next;
+    }
+
+    function testStorage() {
+      logAttempt('storage/cookie write test');
+      try {
+        localStorage.setItem('wv_master_local', String(Date.now()));
+        sessionStorage.setItem('wv_master_session', 'session-ok');
+        document.cookie = 'wv_master_cookie=ok; path=/';
+        var localOk = !!localStorage.getItem('wv_master_local');
+        var sessionOk = sessionStorage.getItem('wv_master_session') === 'session-ok';
+        var cookieOk = document.cookie.indexOf('wv_master_cookie=ok') !== -1;
+        setStatus(
+          'storageStatus',
+          'localStorage=' + localStorage.getItem('wv_master_local') +
+          '\nsessionStorage=' + sessionStorage.getItem('wv_master_session') +
+          '\ncookie=' + document.cookie +
+          '\nAuto check: local=' + localOk + ', session=' + sessionOk + ', cookie=' + cookieOk,
+          localOk && sessionOk && cookieOk ? 'ok' : 'bug'
+        );
+      } catch (err) {
+        setStatus('storageStatus', 'FAIL: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+
+    async function copyText() {
+      logAttempt('clipboard write requested');
+      try {
+        await navigator.clipboard.writeText('WEBVIEW_QA_PROMO_123');
+        setStatus('clipboardStatus', 'OK copied WEBVIEW_QA_PROMO_123', 'ok');
+      } catch (err) {
+        setStatus('clipboardStatus', 'FAIL copy: ' + err.name + '\n' + err.message, 'warn');
+      }
+    }
+
+    async function readText() {
+      logAttempt('clipboard read requested');
+      try {
+        var text = await navigator.clipboard.readText();
+        setStatus('clipboardStatus', 'OK read: ' + text, 'ok');
+      } catch (err) {
+        setStatus('clipboardStatus', 'FAIL read: ' + err.name + '\n' + err.message, 'warn');
+      }
+    }
+
+    // Popup probes keep a real WindowProxy and the original form submission.
+    var qaPopupRuns = new Map();
+    var qaPostWindow = null;
+    var qaCloseWindow = null;
+    var qaPostMarker = '';
+    var qaInternalObjectUrls = [];
+
+    function qaEscape(value) {
+      return String(value).replace(/[&<>"']/g, function (c) {
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+      });
+    }
+
+    function qaToken() {
+      return 'qa-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
+
+    function qaDocument(title, body, script) {
+      return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>' + qaEscape(title) + '</title><style>body{font:18px sans-serif;background:#fff;color:#111;padding:20px;overflow-wrap:anywhere}button,a{display:block;font-size:18px;margin:16px 0;padding:12px}input{max-width:100%}</style></head><body><h1>' +
+        qaEscape(title) + '</h1>' + body + (script ? '<script>' + script + '<\/script>' : '') + '</body></html>';
+    }
+
+    function qaWritePopup(popup, html, statusId) {
+      if (!popup) {
+        setStatus(statusId, 'Немає window handle. Перевірити popup вручну: блокування браузером або втрата зв’язку у WebView.', 'warn');
+        return false;
+      }
+      try {
+        popup.document.open();
+        popup.document.write(html);
+        popup.document.close();
+        return true;
+      } catch (error) {
+        setStatus(statusId, 'Не вдалося заповнити popup: ' + error.message, 'warn');
+        return false;
+      }
+    }
+
+    function qaCreatePostWindow() {
+      qaPostMarker = qaToken();
+      qaPostWindow = window.open('about:blank', qaPostMarker);
+      qaPopupRuns.set(qaPostMarker, {popup:qaPostWindow, statusId:'qaPostStatus'});
+      var script = 'document.getElementById("sendPost").onclick=function(){' +
+        'if(!window.opener){document.getElementById("postState").textContent="FAIL: window.opener missing. POST cannot be sent by the parent.";return;}' +
+        'document.getElementById("postState").textContent="POST requested from parent...";' +
+        'window.opener.postMessage({qaPopupProbe:true,token:' + JSON.stringify(qaPostMarker) + ',kind:"submit-post"},"*");};';
+      if (qaWritePopup(qaPostWindow, qaDocument('POST popup ready', '<p>Натисніть кнопку нижче. Повертатися назад перед POST не потрібно.</p><button id="sendPost">Send POST into this popup</button><p id="postState">Очікування.</p><p>qa_marker: ' + qaEscape(qaPostMarker) + '</p>', script), 'qaPostStatus')) {
+        setStatus('qaPostStatus', 'Створено popup. Натиснути Send POST всередині нього. Мітка: ' + qaPostMarker + '. Після POST перевірити обидва поля в JSON → form.', 'warn');
+      }
+    }
+
+    function qaSubmitPostWindow() {
+      if (!qaPostMarker || !qaPostWindow || qaPostWindow.closed) {
+        setStatus('qaPostStatus', 'Спочатку створіть popup; він має залишатися відкритим.', 'warn');
+        return;
+      }
+      var form = document.createElement('form');
+      form.method = 'POST';
+      form.action = 'https://httpbin.org/post';
+      form.target = qaPostMarker;
+      [['qa_case','blank-popup-post'], ['qa_marker',qaPostMarker]].forEach(function (pair) {
+        var input = document.createElement('input');
+        input.type = 'hidden'; input.name = pair[0]; input.value = pair[1]; form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+      form.remove();
+      setStatus('qaPostStatus', 'POST надіслано у створене вікно. Очікується form.qa_marker=' + qaPostMarker + ', form.qa_case=blank-popup-post.', 'warn');
+    }
+
+    function qaProbeHtml(mode, token, level) {
+      var body = '<p>Level ' + level + '</p><p id="probeState">Очікування.</p>' +
+        '<button id="send">Send to opener</button><button onclick="window.close()">window.close()</button>';
+      if (mode === 'nested' && level === 1) body += '<button id="nested">Open level 2 popup</button>';
+      var script = 'var token=' + JSON.stringify(token) + ',level=' + level + ';' +
+        'document.getElementById("send").onclick=function(){if(!window.opener){document.getElementById("probeState").textContent="FAIL: window.opener missing";return;}window.opener.postMessage({qaPopupProbe:true,token:token,kind:"ping",level:level},"*");};' +
+        'window.addEventListener("message",function(e){var d=e.data;if(!d||!d.qaPopupProbe||d.token!==token)return;' +
+        'if(d.kind==="ack"&&e.source===window.opener){document.getElementById("probeState").textContent="ACK received from opener";window.opener.postMessage({qaPopupProbe:true,token:token,kind:"roundtrip",level:level},"*");}' +
+        'if(window.childProbe&&e.source===window.childProbe){if(d.kind==="ping")e.source.postMessage({qaPopupProbe:true,token:token,kind:"ack"},"*");if(d.kind==="roundtrip"){document.getElementById("probeState").textContent="Level 2 opener round trip OK";if(window.opener)window.opener.postMessage({qaPopupProbe:true,token:token,kind:"nested-ok",level:level},"*");}}});';
+      if (mode === 'nested' && level === 1) {
+        script += 'document.getElementById("nested").onclick=function(){window.childProbe=window.open("about:blank","_blank");if(!window.childProbe){document.getElementById("probeState").textContent="No level 2 handle";return;}try{window.childProbe.document.open();window.childProbe.document.write(' +
+          JSON.stringify(qaProbeHtml('nested', token, 2)).replace(/</g, '\\u003c') +
+          ');window.childProbe.document.close();}catch(e){document.getElementById("probeState").textContent=e.message;}};';
+      }
+      return qaDocument('Popup ' + mode, body, script);
+    }
+
+    function qaOpenProbe(mode) {
+      var token = qaToken();
+      var popup = window.open('about:blank', '_blank');
+      var id = mode === 'opener' ? 'qaOpenerStatus' : mode === 'close' ? 'qaCloseStatus' : 'qaNestedStatus';
+      qaPopupRuns.set(token, {popup:popup, statusId:id});
+      if (mode === 'close') qaCloseWindow = popup;
+      if (qaWritePopup(popup, qaProbeHtml(mode, token, 1), id)) setStatus(id, 'Popup створено. Виконайте дії всередині; сам факт відкриття ще не підтверджує проходження кейсу.', 'warn');
+    }
+
+    function qaReceivePopupMessage(event) {
+      var data = event.data;
+      var run = qaPopupRuns.get(data.token);
+      if (!run || !run.popup || event.source !== run.popup) return;
+      if (data.kind === 'submit-post' && data.token === qaPostMarker) {
+        qaSubmitPostWindow();
+        return;
+      }
+      if (data.kind === 'ping') event.source.postMessage({qaPopupProbe:true, token:data.token, kind:'ack'}, '*');
+      if (data.kind === 'roundtrip') setStatus(run.statusId, 'Підтверджено round trip: popup → opener → popup → opener. Закриття і стан сторінки перевірити вручну.', 'warn');
+      if (data.kind === 'nested-ok') setStatus(run.statusId, 'Рівень 2 підтвердив обмін зі своїм opener (рівнем 1). Тепер закрити рівень 2, потім рівень 1.', 'warn');
+    }
+
+    function qaCheckClosed() {
+      setStatus('qaCloseStatus', !qaCloseWindow ? 'Спочатку відкрийте popup.' : qaCloseWindow.closed ? 'WindowProxy.closed=true. Перевірити, що повернулися саме на батьківську сторінку зі збереженим станом.' : 'Popup ще відкритий: натисніть window.close() всередині нього.', 'warn');
+    }
+
+    function qaOpenUniversal(blankFirst) {
+      var raw = document.getElementById('qaUniversalUrl').value.trim();
+      var url;
+      try { url = new URL(raw); } catch (_) {}
+      if (!url || url.protocol !== 'https:') {
+        setStatus('qaUniversalStatus', 'Потрібне повне HTTPS-посилання цільової апки.', 'warn');
+        return;
+      }
+      if (blankFirst) {
+        var popup = window.open('about:blank', '_blank');
+        qaWritePopup(popup, qaDocument('Universal Link from popup', '<a href="' + qaEscape(url.href) + '">Open target app / web fallback</a><button onclick="window.close()">window.close()</button>'), 'qaUniversalStatus');
+      } else window.open(url.href, '_blank');
+      setStatus('qaUniversalStatus', 'URL: ' + url.href + '. Перевірити відкриття цільової апки, fallback без неї та повернення. Автоматичний PASS не ставиться.', 'warn');
+    }
+
+    function qaInternalUrl(scheme, context) {
+      var marker = qaToken();
+      var html = qaDocument('Internal URL rendered', '<p>SCHEME: ' + scheme + '</p><p>CONTEXT: ' + context + '</p><p>MARKER: ' + marker + '</p><p>Це внутрішній документ WebView, а не стороння апка.</p>');
+      var url = scheme === 'blob' ? URL.createObjectURL(new Blob([html], {type:'text/html'})) : 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+      // Keep object URLs alive while popup/iframe documents can still use them.
+      if (scheme === 'blob') qaInternalObjectUrls.push(url);
+      setStatus('qaInternalStatus', scheme + ': ' + context + '; ' + marker + '. Перевірити контрольний текст та відсутність системного App not found.', 'warn');
+      if (context === 'main') location.assign(url);
+      else if (context === 'popup') window.open(url, '_blank');
+      else {
+        var stage = document.getElementById('qaInternalStage');
+        var frame = document.createElement('iframe');
+        frame.title = scheme + ' internal navigation';
+        frame.srcdoc = qaDocument('Internal URL iframe', '<a href="' + qaEscape(url) + '">Navigate iframe to ' + scheme + ' document</a>');
+        stage.replaceChildren(frame);
+      }
+    }
+
+    var qaKeyboardRuns = new Map();
+    var qaKeyboardEvents = [];
+    var qaKeyboardDispose = null;
+
+    function qaKeyboardFields() {
+      function field(name, label, inputmode, maxlength) {
+        return '<label>' + label + '<input name="' + name + '" type="text" inputmode="' + (inputmode || 'text') + '" autocomplete="off" autocapitalize="off" spellcheck="false"' + (maxlength ? ' maxlength="' + maxlength + '"' : '') + '></label>';
+      }
+      return '<div class="qa-payment-shell"><div class="qa-payment-scroll"><h2>QA payment form</h2><p>Тільки вигадані дані. Оплати та відправлення реквізитів немає.</p><form onsubmit="return false">' +
+        field('holder','Cardholder name') + field('card','Card number (test only)','numeric',19) +
+        '<div class="qa-payment-row">' + field('expiry','Expiry MM/YY','numeric',5) + field('cvv','CVV (test only)','numeric',3) + '</div>' +
+        '<p data-validation hidden>Перевірка поля оновлена. Поля залишаються тими самими DOM-вузлами.</p>' +
+        field('city','City') + field('first','First name') + field('last','Last name') +
+        '<div class="qa-payment-row">' + field('day','Birth day','numeric',2) + field('month','Birth month','numeric',2) + '</div>' + field('year','Birth year','numeric',4) +
+        '<div data-extra hidden>' + field('postcode','Postcode','numeric',6) + field('street','Street') + '<p>Додаткові поля відкриті без заміни активного input.</p></div>' +
+        '<div style="height:90px" aria-hidden="true"></div></form></div><div class="qa-payment-footer"><p class="qa-payment-meter" data-meter>Фокус: немає</p><button type="button" data-qa-validate>Validate locally (no payment)</button></div></div>';
+    }
+
+    // Observe focus without restoring it or scrolling fields: neither can mask the app bug.
+    function qaKeyboardObserve(root, report) {
+      var focused = null, lastIntentAt = 0, disposed = false, listeners = [], timers = [];
+      function listen(node, type, fn) { node.addEventListener(type, fn, true); listeners.push(function () { node.removeEventListener(type, fn, true); }); }
+      function fieldName(el) { return el && root.contains(el) && el.matches('input') ? el.name : null; }
+      function snapshot(type, el, extra) {
+        if (disposed) return;
+        var vv = window.visualViewport;
+        var input = fieldName(el) ? el : focused;
+        var rect = input && input.isConnected ? input.getBoundingClientRect() : null;
+        var top = vv ? vv.offsetTop : 0, height = vv ? vv.height : window.innerHeight;
+        // Keep the event key out of object literals: tracker macros can rewrite it.
+        var data = {};
+        data.event = type;
+        Object.assign(data, {field:fieldName(input), active:fieldName(document.activeElement), connected:input ? input.isConnected : null,
+          length:input ? input.value.length : null, innerHeight:window.innerHeight, clientHeight:document.documentElement.clientHeight,
+          viewportHeight:Math.round(height), viewportTop:Math.round(top), inputTop:rect ? Math.round(rect.top) : null,
+          inputBottom:rect ? Math.round(rect.bottom) : null, insideVisualViewport:rect ? rect.top >= top && rect.bottom <= top + height : null,
+          recentUserIntent:Date.now() - lastIntentAt < 800});
+        Object.assign(data, extra || {});
+        root.querySelector('[data-meter]').textContent = 'focus=' + (data.active || 'none') + '; viewport=' + data.viewportHeight + '; fieldVisible=' + data.insideVisualViewport;
+        report(data);
+      }
+      listen(document, 'pointerdown', function () { lastIntentAt = Date.now(); });
+      listen(document, 'keydown', function (e) { if (e.key === 'Tab' || e.key === 'Enter' || e.key === 'Escape') lastIntentAt = Date.now(); });
+      listen(root, 'focusin', function (e) { if (!fieldName(e.target)) return; focused = e.target; snapshot('focusin', focused); });
+      listen(root, 'focusout', function (e) { if (!fieldName(e.target)) return; snapshot('focusout', e.target, {related:fieldName(e.relatedTarget)}); timers.push(setTimeout(function () { snapshot('after-blur', e.target); }, 100)); });
+      listen(root, 'input', function (e) {
+        if (!fieldName(e.target)) return;
+        root.querySelector('[data-validation]').hidden = false;
+        root.querySelector('[data-extra]').hidden = false;
+        snapshot('input', e.target);
+        timers.push(setTimeout(function () { snapshot('after-input', e.target); }, 200));
+      });
+      listen(root, 'click', function (e) { if (e.target.matches('[data-qa-validate]')) snapshot('validate-local', focused); });
+      listen(window, 'resize', function () { snapshot('window-resize', focused); });
+      if (window.visualViewport) {
+        listen(window.visualViewport, 'resize', function () { snapshot('visual-viewport-resize', focused); });
+        listen(window.visualViewport, 'scroll', function () { snapshot('visual-viewport-scroll', focused); });
+      }
+      var observer = new MutationObserver(function () { if (focused && !focused.isConnected) { snapshot('focused-node-removed', focused); focused = null; } });
+      observer.observe(root, {childList:true, subtree:true});
+      snapshot('ready', null);
+      return function () { disposed = true; listeners.forEach(function (fn) { fn(); }); timers.forEach(clearTimeout); observer.disconnect(); };
+    }
+
+    function qaKeyboardRecord(token, data) {
+      var run = qaKeyboardRuns.get(token);
+      if (!run) return;
+      var event = Object.assign({time:new Date().toISOString(), mode:run.mode}, data);
+      if (run.frame) {
+        var rect = run.frame.getBoundingClientRect(), vv = window.visualViewport;
+        event.hostFrameTop = Math.round(rect.top); event.hostFrameBottom = Math.round(rect.bottom);
+        event.hostViewportHeight = Math.round(vv ? vv.height : window.innerHeight);
+        event.hostViewportTop = Math.round(vv ? vv.offsetTop : 0);
+      }
+      qaKeyboardEvents.push(event);
+      if (qaKeyboardEvents.length > 500) qaKeyboardEvents.shift();
+      document.getElementById('qaKeyboardLog').textContent = qaKeyboardEvents.slice(-12).map(function (row) { return JSON.stringify(row); }).join('\n');
+    }
+
+    function qaKeyboardReceive(event) {
+      var data = event.data, run = qaKeyboardRuns.get(data.token);
+      if (!run || !run.source || event.source !== run.source) return;
+      if (data.sample && typeof data.sample.event === 'string') qaKeyboardRecord(data.token, data.sample);
+    }
+
+    function qaKeyboardClose() {
+      if (qaKeyboardDispose) { qaKeyboardDispose(); qaKeyboardDispose = null; }
+      var overlay = document.getElementById('qaKeyboardOverlay');
+      if (overlay) {
+        var closedEvent = {};
+        closedEvent.event = 'test-closed';
+        qaKeyboardRecord(overlay.dataset.token, closedEvent);
+        qaKeyboardRuns.delete(overlay.dataset.token);
+        overlay.remove();
+      }
+    }
+
+    function qaKeyboardOpen(mode) {
+      qaKeyboardClose();
+      var token = qaToken();
+      var run = {mode:mode, source:null, frame:null};
+      qaKeyboardRuns.set(token, run);
+      var css = Array.from(document.styleSheets).filter(function (sheet) { return !sheet.href; }).map(function (sheet) {
+        return Array.from(sheet.cssRules).filter(function (rule) { return /qa-payment-/.test(rule.cssText); }).map(function (rule) { return rule.cssText; }).join('\n');
+      }).join('\n');
+      var script = '(' + qaKeyboardObserve.toString() + ')(document.querySelector(".qa-payment-shell"),function(sample){' +
+        'var receiver=window.opener||window.parent;receiver.postMessage({qaKeyboardProbe:true,token:' + JSON.stringify(token) + ',sample:sample},"*");});';
+      var popupClose = mode === 'popup' ? '<button onclick="window.close()">Close popup</button>' : '';
+      var html = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
+        'html,body{margin:0;height:100%;background:#181825;color:white;font-family:sans-serif}body{display:flex;flex-direction:column}button{font-size:16px;padding:10px}.qa-payment-shell{flex:1;min-height:0}' + css +
+        '</style></head><body>' + popupClose + qaKeyboardFields() + '<script>' + script + '<\/script></body></html>';
+      if (mode === 'popup') {
+        run.source = window.open('about:blank', '_blank');
+        qaWritePopup(run.source, html, 'qaKeyboardStatus');
+      } else {
+        var overlay = document.createElement('div'); overlay.id = 'qaKeyboardOverlay'; overlay.className = 'qa-keyboard-overlay'; overlay.dataset.token = token;
+        overlay.innerHTML = '<div class="qa-keyboard-toolbar"><button type="button" data-close-keyboard-test>Close payment test</button><span>' + qaEscape(mode) + '</span></div><div class="qa-keyboard-host"></div>';
+        overlay.querySelector('[data-close-keyboard-test]').onclick = qaKeyboardClose;
+        document.body.appendChild(overlay);
+        var host = overlay.querySelector('.qa-keyboard-host');
+        if (mode === 'modal') {
+          host.innerHTML = qaKeyboardFields();
+          qaKeyboardDispose = qaKeyboardObserve(host.querySelector('.qa-payment-shell'), function (data) { qaKeyboardRecord(token, data); });
+        } else {
+          var frame = document.createElement('iframe'); frame.title = 'QA payment keyboard ' + mode;
+          if (mode === 'opaque') frame.setAttribute('sandbox','allow-scripts allow-forms');
+          run.frame = frame; frame.srcdoc = html; host.appendChild(frame); run.source = frame.contentWindow;
+        }
+      }
+      setStatus('qaKeyboardStatus','Режим: ' + mode + '. Перевірити всі поля, перший символ, перемикання клавіатури та прокрутку. PASS автоматично не ставиться.', 'warn');
+    }
+
+    async function qaKeyboardCopyLog() {
+      try {
+        await navigator.clipboard.writeText(qaKeyboardEvents.map(function (row) { return JSON.stringify(row); }).join('\n'));
+        setStatus('qaKeyboardStatus','Журнал скопійовано. Значення полів не записувалися.', 'warn');
+      } catch (error) { setStatus('qaKeyboardStatus','Копіювання недоступне: ' + error.message + '. Журнал доступний нижче.', 'warn'); }
+    }
+
+    function qaKeyboardClearLog() { qaKeyboardEvents = []; document.getElementById('qaKeyboardLog').textContent = 'Журнал очищено.'; }
+
+    function downloadBlob() {
+      logAttempt('download blob requested');
+      try {
+        var blob = new Blob(['WebView master download test ' + new Date().toISOString()], { type: 'text/plain' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'webview-master-download-test.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setStatus('downloadStatus', 'Download click dispatched. Check Android download UI.', 'warn');
+      } catch (err) {
+        setStatus('downloadStatus', 'FAIL: ' + err.name + '\n' + err.message, 'bug');
+      }
+    }
+  </script>
+</body>
+</html>
