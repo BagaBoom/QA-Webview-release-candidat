@@ -1359,26 +1359,24 @@
     <p>Зовнішні посилання можуть бути geo/provider restricted. Це нормально; тестуємо не виграш, а WebView behavior: redirect, iframe, orientation, audio/video, fullscreen, payment-like flows.</p>
     <div class="case">
       <h3>Slots / game catalogs / demos</h3>
-      <a class="test-link primary" href="https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20fruitsw&lang=en&cur=EUR">Pragmatic Play demo: Sweet Bonanza-like URL</a>
-      <a class="test-link" href="https://www.pragmaticplay.com/en/games/">Pragmatic Play official games catalog</a>
-      <a class="test-link" href="https://www.playngo.com/games">Play'n GO official games catalog</a>
+      <a class="test-link primary" href="https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20fruitsw&amp;lang=en&amp;cur=EUR">Sweet Bonanza — демораунд</a>
+      <a class="test-link" href="https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20olympgate&amp;lang=en&amp;cur=EUR">Gates of Olympus — альтернативне демо</a>
       <a class="test-link" href="https://www.netent.com/en/games/">NetEnt official games catalog</a>
       <a class="test-link" href="https://www.redtiger.com/games">Red Tiger official games catalog</a>
       <a class="test-link" href="https://www.hacksawgaming.com/games">Hacksaw Gaming official games catalog</a>
       <a class="test-link" href="https://relax-gaming.com/products/casino-products/">Relax Gaming casino products</a>
       <div class="explain">
-        <span class="ok">ОК:</span> catalog/demo відкривається, orientation не ламається, звук/анімація/iframe не зависають.<br>
+        <span class="ok">ОК:</span> в одному з демо запишіть початковий кредит і ставку, виконайте одне обертання та дочекайтеся результату. Кінцевий кредит має дорівнювати початковому мінус ставка плюс виграш. Перевірте, що кнопка обертання знову активна, а Android Back повертає сайт.<br>
         <span class="risk">Ризик:</span> provider може блокувати direct demo, але WebView має показати зрозумілу сторінку/помилку, не blank.
       </div>
     </div>
     <div class="case">
       <h3>Live providers / game shows</h3>
-      <a class="test-link" href="https://www.evolution.com/games/">Evolution official games</a>
+      <a class="test-link primary" href="https://tvbet.tv/en/demo-en/">TVBET Demo — відкрити Poker у лобі</a>
       <a class="test-link" href="https://www.ezugi.com/games/">Ezugi games</a>
-      <a class="test-link" href="https://www.pragmaticplay.com/en/live-casino/">Pragmatic Play Live Casino</a>
       <div class="explain">
-        <span class="ok">ОК:</span> live/provider page loads, video previews/fullscreen work where available.<br>
-        <span class="risk">Ризик:</span> публічні provider pages часто не дають справжній live stream; для повного тесту потрібен operator demo/staging launch.
+        <span class="ok">ОК:</span> у TVBET Demo оберіть Poker. На столі видно відео та номер роздачі; дочекайтеся відкриття карт або наступної роздачі й поверніться кнопкою Android Back. Ставка для цього тесту не потрібна.<br>
+        <span class="risk">Ризик:</span> статична картинка, каталог чи лобі без активного столу не підтверджують live-сесію.
       </div>
     </div>
   </section>
