@@ -1146,7 +1146,7 @@
       <a class="test-link" download href="https://httpbun.com/mix/h=Content-Type:text%2Fplain/h=Content-Disposition:attachment%3B%20filename%3Dwebview-qa-receipt.txt/b64=V2ViVmlldyBRQSBUWFQgcmVjZWlwdDogNTAgQ0FECg==/end/webview-qa-receipt.txt">Download HTTPS TXT receipt</a>
       <div id="receiptStatus" class="status">No receipt downloaded.</div>
       <div class="explain">
-        <span class="ok">ОК:</span> HTTPS receipt download/open UI зʼявляється, app не crash-иться.<br>
+        <span class="ok">ОК:</span> у Downloads є PDF та webview-qa-receipt.txt. Відкрити TXT і звірити рядок «WebView QA TXT receipt: 50 CAD».<br>
         <span class="bug">Баг:</span> download no-op, файл не відкривається, немає DownloadListener/UIDocument handling.
       </div>
     </div>
@@ -1510,7 +1510,7 @@
       <a class="test-link" download href="https://httpbun.com/mix/h=Content-Type:text%2Fplain/h=Content-Disposition:attachment%3B%20filename%3Dwebview-qa-download.txt/b64=V2ViVmlldyBRQSBUWFQgZG93bmxvYWQgdGVzdAo=/end/webview-qa-download.txt">Download HTTPS TXT</a>
       <div id="downloadStatus" class="status">Download result.</div>
       <div class="explain">
-        <span class="ok">ОК:</span> download UI/notification зʼявляється або файл відкривається очікувано.<br>
+        <span class="ok">ОК:</span> у Downloads є PDF та webview-qa-download.txt із рядком «WebView QA TXT download test».<br>
         <span class="bug">Баг:</span> no-op, crash, немає download listener. `blob:`/`data:` download винесено з релізного набору, бо часто дає шум у scheme handling.
       </div>
     </div>
@@ -3593,9 +3593,9 @@
       logAttempt('clipboard read requested');
       try {
         var text = await navigator.clipboard.readText();
-        setStatus('clipboardStatus', 'OK read: ' + text, 'ok');
+        setStatus('clipboardStatus', text === 'WEBVIEW_QA_PROMO_123' ? 'OK read: test value matched.' : 'Read completed; test value did not match.', text === 'WEBVIEW_QA_PROMO_123' ? 'ok' : 'warn');
       } catch (err) {
-        setStatus('clipboardStatus', 'FAIL read: ' + err.name + '\n' + err.message, 'warn');
+        setStatus('clipboardStatus', err.name === 'NotAllowedError' ? 'readText: NotAllowedError. Перевірте системну вставку тестового рядка.' : 'FAIL read: ' + err.name, 'warn');
       }
     }
 
