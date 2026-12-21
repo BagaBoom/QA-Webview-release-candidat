@@ -1142,11 +1142,11 @@
 
     <div class="case">
       <h3>Download receipt / PDF</h3>
-      <a class="test-link primary" download href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf">Download HTTPS PDF receipt</a>
+      <a class="test-link primary" download="webview-qa-receipt.pdf" href="fixtures/webview-qa-receipt.pdf">Download HTTPS PDF receipt</a>
       <a class="test-link" download href="https://httpbun.com/mix/h=Content-Type:text%2Fplain/h=Content-Disposition:attachment%3B%20filename%3Dwebview-qa-receipt.txt/b64=V2ViVmlldyBRQSBUWFQgcmVjZWlwdDogNTAgQ0FECg==/end/webview-qa-receipt.txt">Download HTTPS TXT receipt</a>
       <div id="receiptStatus" class="status">No receipt downloaded.</div>
       <div class="explain">
-        <span class="ok">ОК:</span> у Downloads є PDF та webview-qa-receipt.txt. Відкрити TXT і звірити рядок «WebView QA TXT receipt: 50 CAD».<br>
+        <span class="ok">ОК:</span> у Downloads є webview-qa-receipt.pdf та webview-qa-receipt.txt. У PDF видно «QA-4K» і «50 CAD». Відкрити TXT і звірити рядок «WebView QA TXT receipt: 50 CAD».<br>
         <span class="bug">Баг:</span> download no-op, файл не відкривається, немає DownloadListener/UIDocument handling.
       </div>
     </div>
@@ -1609,12 +1609,16 @@
       <h3>Internal blob / data navigation</h3>
       <div class="grid2">
         <button onclick="qaInternalUrl('blob','main')">blob: main frame</button>
-        <button onclick="qaInternalUrl('data','main')">data: main frame</button>
+        <button onclick="qaDataPreview('main')">Переглянути data: документ — основне вікно</button>
         <button onclick="qaInternalUrl('blob','popup')">blob: popup</button>
-        <button onclick="qaInternalUrl('data','popup')">data: popup</button>
+        <button onclick="qaDataPreview('popup')">Переглянути data: документ — popup</button>
         <button onclick="qaInternalUrl('blob','iframe')">blob: iframe navigation</button>
         <button onclick="qaInternalUrl('data','iframe')">data: iframe navigation</button>
       </div>
+      <details><summary>Пряма навігація data: — перевірка політики рушія</summary>
+        <button onclick="qaInternalUrl('data','main')">data: main frame (direct)</button>
+        <button onclick="qaInternalUrl('data','popup')">data: popup (direct)</button>
+      </details>
       <div id="qaInternalStage"></div>
       <div id="qaInternalStatus" class="status">Очікування. Main frame змінює поточну сторінку; повернутися кнопкою Back додатку.</div>
       <div class="explain"><span class="ok">ОК:</span> локальний документ показує контрольний текст; у iframe змінюється лише iframe. Якщо політика рушія забороняє навігацію, основна сторінка залишається працездатною.<br><span class="bug">Баг:</span> внутрішній URL передається в систему, відкривається стороння апка, показується App not found або губиться основна сторінка. На Android SDK 6 blob: відображається в усіх трьох контекстах, data: — в iframe. При блокуванні data: у головному вікні й popup сторінка продавця має залишитися доступною.</div>
@@ -3724,6 +3728,16 @@
         qaWritePopup(popup, qaDocument('Universal Link from popup', '<a href="' + qaEscape(url.href) + '">Open target app / web fallback</a><button onclick="window.close()">window.close()</button>'), 'qaUniversalStatus');
       } else window.open(url.href, '_blank');
       setStatus('qaUniversalStatus', 'URL: ' + url.href + '. Перевірити відкриття цільової апки, fallback без неї та повернення. Автоматичний PASS не ставиться.', 'warn');
+    }
+
+    function qaDataPreview(context) {
+      var marker = qaToken();
+      var preview = new URL('fixtures/data-preview.html', location.href);
+      preview.searchParams.set('context', context);
+      preview.searchParams.set('marker', marker);
+      setStatus('qaInternalStatus', 'data: ' + context + '; ' + marker + '. Звірте мітку в документі та поверніться кнопкою Back.', 'warn');
+      if (context === 'popup') window.open(preview.href, '_blank', 'noopener');
+      else location.assign(preview.href);
     }
 
     function qaInternalUrl(scheme, context) {
