@@ -3735,10 +3735,20 @@
       var preview = new URL('fixtures/data-preview.html', location.href);
       preview.searchParams.set('context', context);
       preview.searchParams.set('marker', marker);
-      setStatus('qaInternalStatus', 'data: ' + context + '; ' + marker + '. Звірте мітку в документі та поверніться кнопкою Back.', 'warn');
+      var message = 'data: ' + context + '; ' + marker + '. Звірте мітку в документі та поверніться кнопкою Back.';
+      setStatus('qaInternalStatus', message, 'warn');
+      if (context === 'main') history.replaceState(Object.assign({}, history.state, {qaPreviewStatus: message}), '');
       if (context === 'popup') window.open(preview.href, '_blank', 'noopener');
       else location.assign(preview.href);
     }
+
+    window.addEventListener('pageshow', function () {
+      if (history.state && history.state.qaPreviewStatus) {
+        var status = document.getElementById('qaInternalStatus');
+        status.textContent = history.state.qaPreviewStatus;
+        status.className = 'status warn';
+      }
+    });
 
     function qaInternalUrl(scheme, context) {
       var marker = qaToken();
